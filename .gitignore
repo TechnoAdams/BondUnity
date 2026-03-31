@@ -1,0 +1,14 @@
+__pycache__/
+*.pyc
+*.pyo
+uploads/
+profiles/
+bondunity.db
+.env
+cursor/
+Trae/
+*.exe
+.vscode/
+.bytecoder/
+example-welcome.html
+IMPLEMENTATION_SUMMARY.md

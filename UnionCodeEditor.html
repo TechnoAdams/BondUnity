@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Union Code Editor — BondUnity</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#1e1e1e;color:#d4d4d4;font-family:'Segoe UI',system-ui,sans-serif;overflow:hidden}
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:#1e1e1e}
+::-webkit-scrollbar-thumb{background:#424242;border-radius:4px}
+/* Titlebar */
+#titlebar{height:30px;background:#323233;display:flex;align-items:center;padding:0 12px;gap:8px;border-bottom:1px solid #111;user-select:none;-webkit-app-region:drag;flex-shrink:0}
+.tb-dot{width:12px;height:12px;border-radius:50%;cursor:pointer;flex-shrink:0}
+#tb-close{background:#ff5f57}.#tb-min{background:#febc2e}.#tb-max{background:#28c840}
+#tb-title{flex:1;text-align:center;font-size:12px;color:#cccccc;font-family:'Consolas',monospace}
+/* Menu bar */
+#menubar{height:30px;background:#3c3c3c;display:flex;align-items:center;padding:0 4px;gap:2px;border-bottom:1px solid #252526;flex-shrink:0;position:relative;z-index:100}
+.menu-btn{padding:4px 10px;font-size:12px;color:#cccccc;background:transparent;border:none;cursor:pointer;border-radius:3px;font-family:'Segoe UI',sans-serif}
+.menu-btn:hover{background:#505050}
+.menu-btn.active{background:#094771}
+.dropdown{position:absolute;top:30px;background:#252526;border:1px solid #454545;border-radius:3px;min-width:200px;z-index:999;display:none;box-shadow:0 4px 16px rgba(0,0,0,0.5)}
+.dropdown.open{display:block}
+.dd-item{padding:6px 16px 6px 28px;font-size:13px;color:#cccccc;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:16px}
+.dd-item:hover{background:#094771}
+.dd-item.disabled{color:#666;cursor:default}
+.dd-item.disabled:hover{background:transparent}
+.dd-sep{height:1px;background:#454545;margin:4px 0}
+.dd-kbd{font-size:11px;color:#888;font-family:'Consolas',monospace}
+/* Tab bar */
+#tabbar{height:35px;background:#252526;display:flex;align-items:flex-end;overflow-x:auto;flex-shrink:0;border-bottom:1px solid #1e1e1e}
+#tabbar::-webkit-scrollbar{height:3px}
+.tab{display:flex;align-items:center;gap:6px;padding:0 14px;height:35px;font-size:12px;color:#969696;cursor:pointer;border-right:1px solid #1e1e1e;white-space:nowrap;flex-shrink:0;background:#2d2d2d;border-top:1px solid transparent}
+.tab.active{background:#1e1e1e;color:#ffffff;border-top:1px solid #007acc}
+.tab:hover{background:#1e1e1e;color:#cccccc}
+.tab-close{width:16px;height:16px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:14px;line-height:1;color:#969696}
+.tab-close:hover{background:#555;color:#fff}
+/* Main layout */
+#main{display:flex;flex:1;overflow:hidden;height:calc(100vh - 95px)}
+/* Sidebar */
+#sidebar{width:48px;background:#333333;display:flex;flex-direction:column;align-items:center;padding:8px 0;gap:4px;border-right:1px solid #252526;flex-shrink:0}
+.sb-btn{width:36px;height:36px;border-radius:5px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#858585;background:transparent;border:none}
+.sb-btn:hover{color:#cccccc;background:#404040}
+.sb-btn.active{color:#ffffff;border-left:2px solid #007acc}
+/* Editor area */
+#editor-area{flex:1;display:flex;flex-direction:column;overflow:hidden}
+#editor-wrap{flex:1;display:flex;overflow:hidden;position:relative}
+#gutter{width:52px;background:#1e1e1e;color:#858585;font-family:'Consolas','Courier New',monospace;font-size:13px;line-height:1.5;padding:8px 0;text-align:right;padding-right:10px;overflow:hidden;user-select:none;flex-shrink:0;border-right:1px solid #2d2d2d}
+#editor{flex:1;background:#1e1e1e;color:#d4d4d4;font-family:'Consolas','Courier New',monospace;font-size:13px;line-height:1.5;padding:8px 12px;border:none;outline:none;resize:none;tab-size:4;white-space:pre;overflow:auto;caret-color:#aeafad}
+/* Terminal panel */
+#terminal-panel{background:#1e1e1e;border-top:1px solid #252526;flex-shrink:0;display:flex;flex-direction:column}
+#terminal-tabs{height:35px;background:#252526;display:flex;align-items:center;padding:0 8px;gap:4px;border-bottom:1px solid #1e1e1e;flex-shrink:0}
+.term-tab{padding:4px 12px;font-size:12px;color:#969696;cursor:pointer;border-radius:3px}
+.term-tab.active{background:#1e1e1e;color:#cccccc}
+.term-tab:hover{background:#333}
+#term-add{padding:2px 8px;font-size:16px;color:#858585;cursor:pointer;background:transparent;border:none;line-height:1}
+#term-add:hover{color:#cccccc}
+#terminals-grid{flex:1;display:grid;overflow:hidden}
+.terminal-cell{background:#1e1e1e;display:flex;flex-direction:column;border:1px solid #252526;overflow:hidden}
+.term-header{height:24px;background:#252526;display:flex;align-items:center;padding:0 8px;font-size:11px;color:#858585;gap:6px;flex-shrink:0}
+.term-body{flex:1;font-family:'Consolas','Courier New',monospace;font-size:12px;color:#cccccc;padding:6px 10px;overflow-y:auto;white-space:pre-wrap;line-height:1.5}
+.term-input-row{display:flex;align-items:center;padding:4px 8px;border-top:1px solid #252526;flex-shrink:0}
+.term-prompt{color:#4ec9b0;font-family:'Consolas',monospace;font-size:12px;margin-right:6px;white-space:nowrap}
+.term-input{flex:1;background:transparent;border:none;outline:none;color:#cccccc;font-family:'Consolas',monospace;font-size:12px}
+/* Status bar */
+#statusbar{height:22px;background:#007acc;display:flex;align-items:center;padding:0 12px;gap:16px;font-size:11px;color:#ffffff;flex-shrink:0}
+.sb-item{display:flex;align-items:center;gap:4px;cursor:pointer;padding:0 4px;border-radius:2px}
+.sb-item:hover{background:rgba(255,255,255,0.15)}
+/* Find bar */
+#findbar{display:none;position:absolute;top:8px;right:16px;background:#252526;border:1px solid #454545;border-radius:4px;padding:6px 10px;display:none;align-items:center;gap:8px;z-index:50;box-shadow:0 4px 12px rgba(0,0,0,0.4)}
+#findbar.open{display:flex}
+#findbar input{background:#3c3c3c;border:1px solid #555;color:#cccccc;padding:3px 8px;border-radius:3px;font-size:12px;width:200px;outline:none}
+#findbar input:focus{border-color:#007acc}
+.find-btn{padding:3px 8px;background:#0e639c;color:#fff;border:none;border-radius:3px;font-size:11px;cursor:pointer}
+.find-btn:hover{background:#1177bb}
+#find-close{background:transparent;border:none;color:#858585;cursor:pointer;font-size:16px;line-height:1}
+#find-close:hover{color:#cccccc}
+/* Unsaved dot */
+.unsaved::after{content:'●';color:#e8c070;margin-left:4px;font-size:10px}
+</style>
+</head>
+<body>
+
+
+<!-- Titlebar -->
+<div id="titlebar">
+  <div class="tb-dot" style="background:#ff5f57" onclick="window.close()" title="Close"></div>
+  <div class="tb-dot" style="background:#febc2e" title="Minimize"></div>
+  <div class="tb-dot" style="background:#28c840" title="Maximize" onclick="toggleFullscreen()"></div>
+  <div id="tb-title">Union Code Editor — BondUnity</div>
+</div>
+
+<!-- Menu bar -->
+<div id="menubar">
+  <button class="menu-btn" onclick="toggleMenu('menu-file')">File</button>
+  <button class="menu-btn" onclick="toggleMenu('menu-edit')">Edit</button>
+  <button class="menu-btn" onclick="toggleMenu('menu-terminal')">Terminal</button>
+  <button class="menu-btn" onclick="toggleMenu('menu-view')">View</button>
+
+  <!-- File menu -->
+  <div class="dropdown" id="menu-file" style="left:4px">
+    <div class="dd-item" onclick="saveFile()">Save <span class="dd-kbd">Ctrl+S</span></div>
+    <div class="dd-item" onclick="saveFileAs()">Save As… <span class="dd-kbd">Ctrl+Shift+S</span></div>
+    <div class="dd-sep"></div>
+    <div class="dd-item" onclick="closeMenus();window.close()">Close Tab</div>
+  </div>
+
+  <!-- Edit menu -->
+  <div class="dropdown" id="menu-edit" style="left:44px">
+    <div class="dd-item" onclick="doFind()">Find <span class="dd-kbd">Ctrl+F</span></div>
+    <div class="dd-sep"></div>
+    <div class="dd-item" onclick="doCopy()">Copy <span class="dd-kbd">Ctrl+C</span></div>
+    <div class="dd-item" onclick="doPaste()">Paste <span class="dd-kbd">Ctrl+V</span></div>
+    <div class="dd-item" onclick="doCut()">Cut <span class="dd-kbd">Ctrl+X</span></div>
+    <div class="dd-item" onclick="doDelete()">Delete <span class="dd-kbd">Del</span></div>
+    <div class="dd-sep"></div>
+    <div class="dd-item" onclick="doSelectAll()">Select All <span class="dd-kbd">Ctrl+A</span></div>
+  </div>
+
+  <!-- Terminal menu -->
+  <div class="dropdown" id="menu-terminal" style="left:88px">
+    <div class="dd-item" onclick="newTerminal()">New Terminal <span class="dd-kbd">Ctrl+`</span></div>
+    <div class="dd-sep"></div>
+    <div class="dd-item" onclick="splitTerminals(2)">Split Terminal <span class="dd-kbd">×2</span></div>
+    <div class="dd-item" onclick="splitTerminals(3)">Cubic Terminal <span class="dd-kbd">×3</span></div>
+    <div class="dd-item" onclick="splitTerminals(4)">Biquadratic Terminal <span class="dd-kbd">×4</span></div>
+  </div>
+
+  <!-- View menu -->
+  <div class="dropdown" id="menu-view" style="left:152px">
+    <div class="dd-item" onclick="toggleTerminalPanel()">Toggle Terminal</div>
+    <div class="dd-item" onclick="increaseFontSize()">Zoom In <span class="dd-kbd">Ctrl++</span></div>
+    <div class="dd-item" onclick="decreaseFontSize()">Zoom Out <span class="dd-kbd">Ctrl+-</span></div>
+  </div>
+</div>
+
+<!-- Tab bar -->
+<div id="tabbar">
+  <div class="tab active" id="main-tab">
+    <span id="tab-filename">Loading...</span>
+    <span class="tab-close" onclick="window.close()">×</span>
+  </div>
+</div>
+
+<!-- Main -->
+<div id="main">
+  <!-- Sidebar icons -->
+  <div id="sidebar">
+    <button class="sb-btn active" title="Explorer" onclick="toggleSidebar()">
+      <svg width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+    </button>
+    <button class="sb-btn" title="Search" onclick="doFind()">
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg>
+    </button>
+    <button class="sb-btn" title="Save" onclick="saveFile()">
+      <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+    </button>
+  </div>
+
+  <!-- Editor area -->
+  <div id="editor-area">
+    <div id="editor-wrap" style="position:relative">
+      <div id="gutter">1</div>
+      <textarea id="editor" spellcheck="false" autocomplete="off" autocorrect="off" autocapitalize="off" oninput="onEditorInput()" onscroll="syncGutterScroll()" onkeydown="onEditorKeydown(event)"></textarea>
+      <!-- Find bar -->
+      <div id="findbar">
+        <input type="text" id="find-input" placeholder="Find…" oninput="doFindHighlight()" onkeydown="if(event.key==='Enter')findNext();if(event.key==='Escape')closeFindBar()"/>
+        <button class="find-btn" onclick="findNext()">Next</button>
+        <button class="find-btn" onclick="findPrev()">Prev</button>
+        <button id="find-close" onclick="closeFindBar()">×</button>
+      </div>
+    </div>
+    <!-- Terminal panel -->
+    <div id="terminal-panel" style="height:200px">
+      <div id="terminal-tabs">
+        <span style="font-size:11px;color:#858585;padding:0 8px;">TERMINAL</span>
+        <button id="term-add" onclick="newTerminal()" title="New Terminal">+</button>
+        <div id="term-tab-list" style="display:flex;gap:2px;flex:1"></div>
+        <button style="background:transparent;border:none;color:#858585;cursor:pointer;font-size:14px;padding:0 6px;" onclick="toggleTerminalPanel()" title="Close">×</button>
+      </div>
+      <div id="terminals-grid" style="grid-template-columns:1fr"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Status bar -->
+<div id="statusbar">
+  <div class="sb-item" id="sb-branch">
+    <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M6 21V9a9 9 0 0 0 9 9"/></svg>
+    main
+  </div>
+  <div class="sb-item" id="sb-lang">Plain Text</div>
+  <div class="sb-item" id="sb-encoding">UTF-8</div>
+  <div class="sb-item" id="sb-cursor">Ln 1, Col 1</div>
+  <div class="sb-item" id="sb-save" onclick="saveFile()" style="margin-left:auto">
+    <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+    Save
+  </div>
+  <div class="sb-item" id="sb-status">Ready</div>
+</div>
+
+
+
+<script>
+// ---- Parse URL params ----
+const params = new URLSearchParams(location.search);
+const FILE_ID    = params.get('fileId') || '';
+const FILE_NAME  = decodeURIComponent(params.get('fileName') || 'untitled.txt');
+const CONTEXT    = params.get('context') || 'project';
+const PROJECT_ID = params.get('projectId') || '';
+const TOKEN      = params.get('token') || '';
+const API        = decodeURIComponent(params.get('api') || 'http://127.0.0.1:8000');
+
+let isDirty = false;
+let fontSize = 13;
+let terminalCount = 0;
+let activeTermIdx = 0;
+const terminals = [];
+
+// ---- Init ----
+document.addEventListener('DOMContentLoaded', async () => {
+  document.getElementById('tab-filename').textContent = FILE_NAME;
+  document.getElementById('tb-title').textContent = `${FILE_NAME} — Union Code Editor`;
+  document.title = `${FILE_NAME} — Union Code Editor`;
+  setLanguage(FILE_NAME);
+  await loadFile();
+  newTerminal();
+  updateCursor();
+});
+
+// ---- Load file ----
+async function loadFile() {
+  if (!FILE_ID) { setStatus('No file specified'); return; }
+  setStatus('Loading…');
+  try {
+    const url = PROJECT_ID
+      ? `${API}/api/projects/${PROJECT_ID}/files/${FILE_ID}/content?token=${TOKEN}`
+      : `${API}/api/files/${FILE_ID}/content?token=${TOKEN}`;
+    const res = await fetch(url);
+    if (!res.ok) throw new Error((await res.json()).detail || 'Load failed');
+    const data = await res.json();
+    document.getElementById('editor').value = data.content || '';
+    updateGutter();
+    setStatus('Loaded');
+    isDirty = false;
+    updateTabDirty();
+  } catch(e) {
+    setStatus('Error: ' + e.message);
+  }
+}
+
+// ---- Save ----
+async function saveFile() {
+  if (!FILE_ID) return;
+  setStatus('Saving…');
+  try {
+    const content = document.getElementById('editor').value;
+    const url = PROJECT_ID
+      ? `${API}/api/projects/${PROJECT_ID}/files/${FILE_ID}/content?token=${TOKEN}`
+      : `${API}/api/files/${FILE_ID}/content?token=${TOKEN}`;
+    const res = await fetch(url, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ content })
+    });
+    if (!res.ok) throw new Error((await res.json()).detail || 'Save failed');
+    isDirty = false;
+    updateTabDirty();
+    setStatus('Saved ✓');
+    setTimeout(() => setStatus('Ready'), 2000);
+  } catch(e) {
+    setStatus('Save failed: ' + e.message);
+  }
+}
+
+async function saveFileAs() {
+  const name = prompt('Save as filename:', FILE_NAME);
+  if (!name) return;
+  const blob = new Blob([document.getElementById('editor').value], { type: 'text/plain' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  a.click();
+}
+
+// ---- Editor helpers ----
+function onEditorInput() {
+  updateGutter();
+  isDirty = true;
+  updateTabDirty();
+  updateCursor();
+}
+
+function onEditorKeydown(e) {
+  // Tab → 4 spaces
+  if (e.key === 'Tab') {
+    e.preventDefault();
+    const el = e.target;
+    const s = el.selectionStart, end = el.selectionEnd;
+    el.value = el.value.substring(0, s) + '    ' + el.value.substring(end);
+    el.selectionStart = el.selectionEnd = s + 4;
+    onEditorInput();
+  }
+  // Ctrl+S
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); saveFile(); }
+  // Ctrl+F
+  if ((e.ctrlKey || e.metaKey) && e.key === 'f') { e.preventDefault(); doFind(); }
+  // Ctrl++ / Ctrl+-
+  if ((e.ctrlKey || e.metaKey) && (e.key === '=' || e.key === '+')) { e.preventDefault(); increaseFontSize(); }
+  if ((e.ctrlKey || e.metaKey) && e.key === '-') { e.preventDefault(); decreaseFontSize(); }
+  updateCursor();
+}
+
+function updateGutter() {
+  const lines = (document.getElementById('editor').value.match(/\n/g) || []).length + 1;
+  const g = document.getElementById('gutter');
+  let html = '';
+  for (let i = 1; i <= lines; i++) html += i + '\n';
+  g.textContent = html;
+}
+
+function syncGutterScroll() {
+  document.getElementById('gutter').scrollTop = document.getElementById('editor').scrollTop;
+}
+
+function updateCursor() {
+  const el = document.getElementById('editor');
+  const val = el.value.substring(0, el.selectionStart);
+  const lines = val.split('\n');
+  const ln = lines.length, col = lines[lines.length - 1].length + 1;
+  document.getElementById('sb-cursor').textContent = `Ln ${ln}, Col ${col}`;
+}
+
+function updateTabDirty() {
+  const tab = document.getElementById('main-tab');
+  if (isDirty) tab.classList.add('unsaved');
+  else tab.classList.remove('unsaved');
+}
+
+function setStatus(msg) {
+  document.getElementById('sb-status').textContent = msg;
+}
+
+function setLanguage(name) {
+  const ext = name.split('.').pop().toLowerCase();
+  const map = {
+    py:'Python', js:'JavaScript', ts:'TypeScript', html:'HTML', css:'CSS',
+    json:'JSON', md:'Markdown', txt:'Plain Text', java:'Java', cpp:'C++',
+    c:'C', cs:'C#', go:'Go', rs:'Rust', rb:'Ruby', php:'PHP', sh:'Shell',
+    sql:'SQL', yaml:'YAML', yml:'YAML', xml:'XML'
+  };
+  document.getElementById('sb-lang').textContent = map[ext] || 'Plain Text';
+}
+
+// ---- Find ----
+function doFind() {
+  closeMenus();
+  const fb = document.getElementById('findbar');
+  fb.classList.add('open');
+  document.getElementById('find-input').focus();
+}
+function closeFindBar() {
+  document.getElementById('findbar').classList.remove('open');
+}
+function doFindHighlight() {}
+function findNext() {
+  const q = document.getElementById('find-input').value;
+  if (!q) return;
+  const el = document.getElementById('editor');
+  const start = el.selectionEnd;
+  const idx = el.value.indexOf(q, start);
+  if (idx >= 0) { el.selectionStart = idx; el.selectionEnd = idx + q.length; el.focus(); }
+  else { const idx2 = el.value.indexOf(q, 0); if (idx2 >= 0) { el.selectionStart = idx2; el.selectionEnd = idx2 + q.length; el.focus(); } }
+}
+function findPrev() {
+  const q = document.getElementById('find-input').value;
+  if (!q) return;
+  const el = document.getElementById('editor');
+  const end = el.selectionStart - 1;
+  const idx = el.value.lastIndexOf(q, end);
+  if (idx >= 0) { el.selectionStart = idx; el.selectionEnd = idx + q.length; el.focus(); }
+}
+
+// ---- Edit actions ----
+function doCopy() { document.execCommand('copy'); closeMenus(); }
+function doPaste() { document.getElementById('editor').focus(); document.execCommand('paste'); closeMenus(); }
+function doCut() { document.execCommand('cut'); closeMenus(); }
+function doDelete() {
+  const el = document.getElementById('editor');
+  const s = el.selectionStart, e = el.selectionEnd;
+  if (s !== e) { el.value = el.value.substring(0, s) + el.value.substring(e); el.selectionStart = el.selectionEnd = s; onEditorInput(); }
+  closeMenus();
+}
+function doSelectAll() { document.getElementById('editor').select(); closeMenus(); }
+
+// ---- Font size ----
+function increaseFontSize() { fontSize = Math.min(fontSize + 1, 28); applyFontSize(); }
+function decreaseFontSize() { fontSize = Math.max(fontSize - 1, 8); applyFontSize(); }
+function applyFontSize() {
+  document.getElementById('editor').style.fontSize = fontSize + 'px';
+  document.getElementById('gutter').style.fontSize = fontSize + 'px';
+}
+
+// ---- Terminal ----
+function newTerminal() {
+  closeMenus();
+  const idx = terminalCount++;
+  const id = `term-${idx}`;
+  terminals.push({ id, history: [] });
+
+  // Tab
+  const tabList = document.getElementById('term-tab-list');
+  const tab = document.createElement('div');
+  tab.className = 'term-tab active';
+  tab.id = `ttab-${idx}`;
+  tab.textContent = `bash ${idx + 1}`;
+  tab.onclick = () => activateTerminal(idx);
+  tabList.querySelectorAll('.term-tab').forEach(t => t.classList.remove('active'));
+  tabList.appendChild(tab);
+
+  // Cell
+  const grid = document.getElementById('terminals-grid');
+  const cell = document.createElement('div');
+  cell.className = 'terminal-cell';
+  cell.id = id;
+  cell.innerHTML = `
+    <div class="term-header">
+      <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="#4ec9b0" stroke-width="2"><polyline points="4 17 10 11 4 5"/><line x1="12" y1="19" x2="20" y2="19"/></svg>
+      bash — ${FILE_NAME}
+    </div>
+    <div class="term-body" id="tbody-${idx}">BondUnity Terminal — Union Code Editor\n$ </div>
+    <div class="term-input-row">
+      <span class="term-prompt">$</span>
+      <input class="term-input" id="tinput-${idx}" placeholder="Enter command…" onkeydown="termKeydown(event, ${idx})"/>
+    </div>`;
+  grid.appendChild(cell);
+  activateTerminal(idx);
+}
+
+function activateTerminal(idx) {
+  activeTermIdx = idx;
+  document.querySelectorAll('.term-tab').forEach((t, i) => t.classList.toggle('active', i === idx));
+  document.querySelectorAll('.terminal-cell').forEach((c, i) => c.style.display = i === idx ? 'flex' : 'none');
+  document.getElementById(`tinput-${idx}`)?.focus();
+}
+
+function splitTerminals(n) {
+  closeMenus();
+  const grid = document.getElementById('terminals-grid');
+  // Add n new terminals
+  for (let i = 0; i < n; i++) newTerminal();
+  // Show all in grid
+  const cols = n <= 2 ? n : Math.ceil(Math.sqrt(n));
+  grid.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+  document.querySelectorAll('.terminal-cell').forEach(c => c.style.display = 'flex');
+}
+
+function termKeydown(e, idx) {
+  if (e.key !== 'Enter') return;
+  const input = document.getElementById(`tinput-${idx}`);
+  const body = document.getElementById(`tbody-${idx}`);
+  const cmd = input.value.trim();
+  input.value = '';
+  if (!cmd) return;
+  body.textContent += cmd + '\n';
+  // Simulate basic commands
+  let out = '';
+  if (cmd === 'clear' || cmd === 'cls') { body.textContent = '$ '; return; }
+  else if (cmd.startsWith('echo ')) out = cmd.slice(5);
+  else if (cmd === 'pwd') out = '/workspace/' + FILE_NAME;
+  else if (cmd === 'ls' || cmd === 'dir') out = FILE_NAME;
+  else if (cmd === 'date') out = new Date().toString();
+  else if (cmd === 'whoami') out = 'bondunity-user';
+  else out = `Command not found: ${cmd}\n(This is a simulated terminal)`;
+  body.textContent += out + '\n$ ';
+  body.scrollTop = body.scrollHeight;
+}
+
+function toggleTerminalPanel() {
+  const p = document.getElementById('terminal-panel');
+  p.style.display = p.style.display === 'none' ? 'flex' : 'none';
+}
+
+// ---- Menus ----
+function toggleMenu(id) {
+  const isOpen = document.getElementById(id).classList.contains('open');
+  closeMenus();
+  if (!isOpen) {
+    document.getElementById(id).classList.add('open');
+    document.querySelectorAll('.menu-btn').forEach((b, i) => {
+      if (['menu-file','menu-edit','menu-terminal','menu-view'][i] === id) b.classList.add('active');
+    });
+  }
+}
+function closeMenus() {
+  document.querySelectorAll('.dropdown').forEach(d => d.classList.remove('open'));
+  document.querySelectorAll('.menu-btn').forEach(b => b.classList.remove('active'));
+}
+document.addEventListener('click', e => {
+  if (!e.target.closest('#menubar')) closeMenus();
+});
+
+// ---- Misc ----
+function toggleFullscreen() {
+  if (!document.fullscreenElement) document.documentElement.requestFullscreen?.();
+  else document.exitFullscreen?.();
+}
+function toggleSidebar() {}
+
+// Keyboard shortcuts
+document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key === 's') { e.preventDefault(); saveFile(); }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'f') { e.preventDefault(); doFind(); }
+  if ((e.ctrlKey || e.metaKey) && e.key === '`') { e.preventDefault(); newTerminal(); }
+});
+
+// Warn on close if unsaved
+window.addEventListener('beforeunload', e => {
+  if (isDirty) { e.preventDefault(); e.returnValue = ''; }
+});
+</script>
+</body>
+</html>
