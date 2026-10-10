@@ -12,3 +12,9 @@ Trae/
 .bytecoder/
 example-welcome.html
 IMPLEMENTATION_SUMMARY.md
+
+# Super-agent private keys - NEVER commit
+.opencode/keys.jsonc
+
+certs/
+sw.js
