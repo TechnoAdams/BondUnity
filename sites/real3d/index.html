@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BondUnity — Real 3D World</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #87a8c8;
+    font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; }
+  #scene { position: fixed; inset: 0; display: block; cursor: grab; }
+  #scene:active { cursor: grabbing; }
+  .hud {
+    position: fixed; top: 18px; left: 18px; z-index: 10;
+    background: rgba(12, 16, 24, 0.62); backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 16px;
+    padding: 16px 18px; color: #fff; max-width: 320px;
+    box-shadow: 0 12px 40px rgba(0, 0, 0, 0.35);
+    user-select: none;
+  }
+  .hud h1 { font-size: 17px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 4px; }
+  .hud h1 span { background: linear-gradient(135deg, #7dd3fc, #c4b5fd); -webkit-background-clip: text;
+    background-clip: text; color: transparent; }
+  .hud p { font-size: 12.5px; line-height: 1.65; color: rgba(255, 255, 255, 0.75); }
+  .hud .keys { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+  .hud .key { font-size: 11px; font-weight: 600; background: rgba(255,255,255,0.1);
+    border: 1px solid rgba(255,255,255,0.12); padding: 4px 10px; border-radius: 20px; color: #e2e8f0; }
+  .hud .row { display: flex; gap: 8px; margin-top: 12px; }
+  .hud button {
+    flex: 1; border: 1px solid rgba(255,255,255,0.16); border-radius: 10px;
+    background: rgba(255,255,255,0.08); color: #fff; font-size: 12px; font-weight: 700;
+    padding: 9px 10px; cursor: pointer; transition: all 0.2s ease;
+  }
+  .hud button:hover { background: rgba(255,255,255,0.18); transform: translateY(-1px); }
+  .hud button.active { background: linear-gradient(135deg, #0ea5e9, #8b5cf6); border-color: transparent; }
+  .badge {
+    position: fixed; bottom: 16px; right: 18px; z-index: 10;
+    font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.85);
+    background: rgba(12,16,24,0.55); backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.12); padding: 7px 14px; border-radius: 20px;
+    user-select: none; pointer-events: none;
+  }
+  #loader {
+    position: fixed; inset: 0; z-index: 50; display: flex; flex-direction: column;
+    align-items: center; justify-content: center; gap: 14px;
+    background: linear-gradient(180deg, #6d9fd1, #a8c6e2); color: #fff;
+    transition: opacity 0.6s ease; font-weight: 700; letter-spacing: 0.04em;
+  }
+  #loader.hide { opacity: 0; pointer-events: none; }
+  .spin { width: 44px; height: 44px; border-radius: 50%;
+    border: 4px solid rgba(255,255,255,0.3); border-top-color: #fff;
+    animation: sp 0.9s linear infinite; }
+  @keyframes sp { to { transform: rotate(360deg); } }
+  @media (max-width: 640px) { .hud { max-width: calc(100vw - 36px); padding: 12px 14px; } .hud p { font-size: 11.5px; } }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+
+<div id="loader"><div class="spin"></div><div>LOADING REAL SKY…</div></div>
+<canvas id="scene"></canvas>
+
+<div class="hud">
+  <h1>🌍 BondUnity <span>Real 3D World</span></h1>
+  <p>Photoreal sky with drifting clouds, studio floor &amp; the white cube — just like the Unreal viewport.</p>
+  <div class="keys">
+    <span class="key">🖱️ Drag — orbit</span>
+    <span class="key">Scroll — zoom in / out</span>
+    <span class="key">Right-drag — pan</span>
+  </div>
+  <div class="row">
+    <button id="btnSpin">▶ Auto-orbit</button>
+    <button id="btnReset">⟲ Reset view</button>
+  </div>
+</div>
+<div class="badge">☁️ live sky &nbsp;•&nbsp; 60 fps &nbsp;•&nbsp; WebGL</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { Sky } from 'three/addons/objects/Sky.js';
+
+/* ============ RENDERER / SCENE / CAMERA ============ */
+const canvas = document.getElementById('scene');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 0.62;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.Fog(0xc3d3e2, 60, 240);
+
+const camera = new THREE.PerspectiveCamera(55, window.innerWidth / window.innerHeight, 0.1, 2000);
+const HOME_POS = new THREE.Vector3(7.5, 4.6, 10.5);
+const HOME_TGT = new THREE.Vector3(0, 1.2, 0);
+camera.position.copy(HOME_POS);
+
+/* ============ CONTROLS — zoom / scroll / pan (Unreal-like) ============ */
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.copy(HOME_TGT);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.enableZoom = true;          // scroll / pinch = zoom in-out
+controls.zoomSpeed = 1.1;
+controls.minDistance = 2.2;          // how close you can go to the cube
+controls.maxDistance = 80;           // how far you can pull back
+controls.enablePan = true;           // right-drag pan
+controls.maxPolarAngle = Math.PI * 0.495; // never go under the floor
+controls.autoRotate = false;
+controls.autoRotateSpeed = 0.9;
+
+/* ============ REAL SKY (physical shader sun + atmosphere) ============ */
+const sky = new Sky();
+sky.scale.setScalar(3000);
+scene.add(sky);
+const skyU = sky.material.uniforms;
+skyU.turbidity.value = 7;
+skyU.rayleigh.value = 1.8;
+skyU.mieCoefficient.value = 0.004;
+skyU.mieDirectionalG.value = 0.85;
+
+const sun = new THREE.Vector3();
+function setSun(elevationDeg, azimuthDeg) {
+  const phi = THREE.MathUtils.degToRad(90 - elevationDeg);
+  const theta = THREE.MathUtils.degToRad(azimuthDeg);
+  sun.setFromSphericalCoords(1, phi, theta);
+  skyU.sunPosition.value.copy(sun);
+}
+setSun(32, 140); // warm afternoon sun like the reference
+
+/* ============ LIGHTS (sun-matched, soft real shadows) ============ */
+const sunLight = new THREE.DirectionalLight(0xfff2e0, 2.6);
+sunLight.position.copy(sun).multiplyScalar(80);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.set(2048, 2048);
+sunLight.shadow.camera.left = -25; sunLight.shadow.camera.right = 25;
+sunLight.shadow.camera.top = 25; sunLight.shadow.camera.bottom = -25;
+sunLight.shadow.camera.near = 10; sunLight.shadow.camera.far = 200;
+sunLight.shadow.bias = -0.0004;
+sunLight.shadow.normalBias = 0.02;
+scene.add(sunLight);
+scene.add(new THREE.HemisphereLight(0xbdd7f2, 0x8a8a86, 0.85));
+const fill = new THREE.DirectionalLight(0xd6e6ff, 0.35);
+fill.position.set(-20, 14, -18);
+scene.add(fill);
+
+/* ============ FLOOR — Unreal-style concrete tiles + grid ============ */
+function makeFloorTexture() {
+  const S = 512, c = document.createElement('canvas');
+  c.width = c.height = S;
+  const g = c.getContext('2d');
+  // concrete base with subtle noise
+  g.fillStyle = '#b9b9b4'; g.fillRect(0, 0, S, S);
+  const img = g.getImageData(0, 0, S, S), d = img.data;
+  for (let i = 0; i < d.length; i += 4) {
+    const n = (Math.random() - 0.5) * 14;
+    d[i] += n; d[i + 1] += n; d[i + 2] += n;
+  }
+  g.putImageData(img, 0, 0);
+  // tile seams (4x4 tiles per repeat)
+  g.strokeStyle = 'rgba(70,70,70,0.55)'; g.lineWidth = 3;
+  for (let k = 0; k <= 4; k++) {
+    const p = (k / 4) * S;
+    g.beginPath(); g.moveTo(p, 0); g.lineTo(p, S); g.stroke();
+    g.beginPath(); g.moveTo(0, p); g.lineTo(S, p); g.stroke();
+  }
+  // fine inner grid
+  g.strokeStyle = 'rgba(90,90,90,0.28)'; g.lineWidth = 1;
+  for (let k = 0; k <= 16; k++) {
+    const p = (k / 16) * S;
+    g.beginPath(); g.moveTo(p, 0); g.lineTo(p, S); g.stroke();
+    g.beginPath(); g.moveTo(0, p); g.lineTo(S, p); g.stroke();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(28, 28);
+  t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(220, 220),
+  new THREE.MeshStandardMaterial({ map: makeFloorTexture(), roughness: 0.94, metalness: 0.0 })
+);
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+
+// crisp major grid lines floating 1cm above (Unreal viewport feel)
+const grid = new THREE.GridHelper(220, 110, 0x3c3c3c, 0x6e6e6e);
+grid.position.y = 0.01;
+grid.material.transparent = true;
+grid.material.opacity = 0.35;
+scene.add(grid);
+
+/* ============ WHITE CUBE — centre hero ============ */
+const cube = new THREE.Mesh(
+  new THREE.BoxGeometry(2.4, 2.4, 2.4),
+  new THREE.MeshStandardMaterial({ color: 0xf7f7f5, roughness: 0.32, metalness: 0.02 })
+);
+cube.position.set(0, 1.2, 0);
+cube.castShadow = true;
+cube.receiveShadow = true;
+scene.add(cube);
+
+// soft contact glow under cube (grounds it photorealistically)
+function makeGlowTexture() {
+  const c = document.createElement('canvas'); c.width = c.height = 256;
+  const g = c.getContext('2d');
+  const grad = g.createRadialGradient(128, 128, 10, 128, 128, 128);
+  grad.addColorStop(0, 'rgba(0,0,0,0.42)');
+  grad.addColorStop(0.55, 'rgba(0,0,0,0.18)');
+  grad.addColorStop(1, 'rgba(0,0,0,0)');
+  g.fillStyle = grad; g.fillRect(0, 0, 256, 256);
+  return new THREE.CanvasTexture(c);
+}
+const contact = new THREE.Mesh(
+  new THREE.PlaneGeometry(5.2, 5.2),
+  new THREE.MeshBasicMaterial({ map: makeGlowTexture(), transparent: true, depthWrite: false })
+);
+contact.rotation.x = -Math.PI / 2;
+contact.position.y = 0.012;
+scene.add(contact);
+
+/* ============ REAL MOVING CLOUDS — layered soft billboards ============ */
+function makeCloudTexture() {
+  const W = 256, H = 128, c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  // puffy cluster: many soft radial blobs
+  for (let i = 0; i < 42; i++) {
+    const x = W * 0.5 + (Math.random() - 0.5) * W * 0.62;
+    const y = H * 0.55 + (Math.random() - 0.5) * H * 0.5;
+    const r = 14 + Math.random() * 30;
+    const grad = g.createRadialGradient(x, y, 1, x, y, r);
+    const a = 0.10 + Math.random() * 0.16;
+    grad.addColorStop(0, `rgba(255,255,255,${a})`);
+    grad.addColorStop(0.6, `rgba(255,255,255,${a * 0.55})`);
+    grad.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = grad;
+    g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
+  }
+  // bright core + grey belly for realism
+  const core = g.createLinearGradient(0, 0, 0, H);
+  core.addColorStop(0, 'rgba(255,255,255,0.20)');
+  core.addColorStop(0.55, 'rgba(255,255,255,0)');
+  core.addColorStop(1, 'rgba(160,175,195,0.14)');
+  g.fillStyle = core; g.fillRect(0, 0, W, H);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+const cloudTex = makeCloudTexture();
+const clouds = [];
+const cloudGroup = new THREE.Group();
+scene.add(cloudGroup);
+function spawnClouds(count, yMin, yMax, spread, sMin, sMax, speedMin, speedMax, opacity) {
+  for (let i = 0; i < count; i++) {
+    const m = new THREE.SpriteMaterial({ map: cloudTex, transparent: true, opacity: opacity * (0.75 + Math.random() * 0.4), depthWrite: false, fog: false });
+    const s = new THREE.Sprite(m);
+    const sc = sMin + Math.random() * (sMax - sMin);
+    s.scale.set(sc * 2.1, sc, 1);
+    s.position.set((Math.random() - 0.5) * spread, yMin + Math.random() * (yMax - yMin), (Math.random() - 0.5) * spread);
+    s.userData.speed = speedMin + Math.random() * (speedMax - speedMin);
+    cloudGroup.add(s); clouds.push(s);
+  }
+}
+// near layer: big slow cinematic clouds + far layer: small fast wisps
+spawnClouds(26, 42, 85, 420, 14, 30, 0.7, 1.8, 0.92);
+spawnClouds(22, 90, 150, 620, 22, 46, 1.2, 2.6, 0.7);
+
+const WIND_DIR = new THREE.Vector3(1, 0, 0.22).normalize();
+function driftClouds(dt) {
+  for (const s of clouds) {
+    s.position.addScaledVector(WIND_DIR, s.userData.speed * dt);
+    // wrap around so sky never empties — seamless infinite sky
+    if (s.position.x > 320) s.position.x = -320;
+    if (s.position.z > 320) s.position.z = -320;
+    if (s.position.x < -320) s.position.x = 320;
+  }
+}
+
+/* ============ DISTANT CITY HAZE RING (depth cue, like horizon) ============ */
+{
+  const c = document.createElement('canvas'); c.width = 4; c.height = 64;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, 0, 0, 64);
+  grad.addColorStop(0, 'rgba(150,170,195,0)');
+  grad.addColorStop(0.75, 'rgba(150,170,195,0.35)');
+  grad.addColorStop(1, 'rgba(140,160,190,0.55)');
+  g.fillStyle = grad; g.fillRect(0, 0, 4, 64);
+  const tex = new THREE.CanvasTexture(c);
+  const ring = new THREE.Mesh(
+    new THREE.CylinderGeometry(190, 190, 26, 64, 1, true),
+    new THREE.MeshBasicMaterial({ map: tex, transparent: true, side: THREE.BackSide, depthWrite: false, fog: false })
+  );
+  ring.position.y = 12;
+  scene.add(ring);
+}
+
+/* ============ UI ============ */
+const btnSpin = document.getElementById('btnSpin');
+const btnReset = document.getElementById('btnReset');
+btnSpin.addEventListener('click', () => {
+  controls.autoRotate = !controls.autoRotate;
+  btnSpin.classList.toggle('active', controls.autoRotate);
+  btnSpin.textContent = controls.autoRotate ? '⏸ Auto-orbit' : '▶ Auto-orbit';
+});
+btnReset.addEventListener('click', () => {
+  camera.position.copy(HOME_POS);
+  controls.target.copy(HOME_TGT);
+});
+
+/* ============ LOOP — smooth damped motion ============ */
+const clock = new THREE.Clock();
+let firstFrame = true;
+function animate() {
+  requestAnimationFrame(animate);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  driftClouds(dt);
+  // ultra-slow sun breathing so light feels alive (imperceptible, cinematic)
+  const t = clock.elapsedTime;
+  sunLight.position.set(
+    sun.x * 80 + Math.sin(t * 0.02) * 2,
+    sun.y * 80,
+    sun.z * 80 + Math.cos(t * 0.017) * 2
+  );
+  controls.update();
+  renderer.render(scene, camera);
+  if (firstFrame) {
+    firstFrame = false;
+    document.getElementById('loader').classList.add('hide');
+  }
+}
+animate();
+
+window.addEventListener('resize', () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+});
+</script>
+</body>
+</html>
