@@ -1,7 +1,8 @@
-from fastapi import FastAPI, HTTPException, Depends, status, UploadFile, File, Request, Form, BackgroundTasks
+﻿from fastapi import FastAPI, HTTPException, Depends, status, UploadFile, File, Request, Form, BackgroundTasks
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse, JSONResponse, Response, HTMLResponse, RedirectResponse, StreamingResponse
+from pathlib import Path
 import re as _re
 from pydantic import BaseModel, EmailStr
 from typing import Optional
@@ -23,13 +24,13 @@ try:
 except ImportError:
     pass
 
-# ── Professional Email Service (Gmail: NitOfficial3266@gmail.com) ──
+# â”€â”€ Professional Email Service (Gmail: NitOfficial3266@gmail.com) â”€â”€
 try:
     from email_service import send_otp_email as _send_otp_via_service, send_welcome_email, send_signin_email, send_otp_verified_congrats, test_email_config
     EMAIL_SERVICE_ENABLED = True
-    print("✅ Email Service loaded - Gmail NitOfficial3266@gmail.com ready")
+    print("âœ… Email Service loaded - Gmail NitOfficial3266@gmail.com ready")
 except ImportError as e:
-    print(f"⚠️ Email Service not available: {e}")
+    print(f"âš ï¸ Email Service not available: {e}")
     EMAIL_SERVICE_ENABLED = False
     _send_otp_via_service = None
     def send_welcome_email(*a, **kw): return False
@@ -41,18 +42,18 @@ except ImportError as e:
 try:
     from Channel import ChannelStorage, R2Storage, log_message_to_gondra
     CHANNEL_STORAGE_ENABLED = True
-    print("✅ Channel.py loaded - Kali storage and Gondra logging enabled")
+    print("âœ… Channel.py loaded - Kali storage and Gondra logging enabled")
 except ImportError as e:
-    print(f"⚠️ Channel.py not available: {e}")
+    print(f"âš ï¸ Channel.py not available: {e}")
     CHANNEL_STORAGE_ENABLED = False
 
 # Import Cloudflare Hosting
 try:
     from cloudflare_hosting import hosting_provider, CloudflarePages, SimpleHosting
     HOSTING_ENABLED = True
-    print("✅ Cloudflare Hosting loaded - FREE unlimited hosting enabled")
+    print("âœ… Cloudflare Hosting loaded - FREE unlimited hosting enabled")
 except ImportError as e:
-    print(f"⚠️ Cloudflare Hosting not available: {e}")
+    print(f"âš ï¸ Cloudflare Hosting not available: {e}")
     HOSTING_ENABLED = False
 
 # Import Auto SSL (free unlimited HTTPS via Let's Encrypt)
@@ -60,12 +61,12 @@ try:
     from auto_ssl_hosting import ssl_manager as auto_ssl, proxy as ssl_proxy, renewer as ssl_renewer
     AUTO_SSL_ENABLED = auto_ssl.is_ready()
     if AUTO_SSL_ENABLED:
-        print(f"✅ Auto SSL loaded - free unlimited HTTPS for {auto_ssl.domain}")
+        print(f"âœ… Auto SSL loaded - free unlimited HTTPS for {auto_ssl.domain}")
         if auto_ssl.has_certificates():
             ssl_proxy.start()
             ssl_renewer.start()
 except ImportError as e:
-    print(f"⚠️ Auto SSL not available: {e}")
+    print(f"âš ï¸ Auto SSL not available: {e}")
     AUTO_SSL_ENABLED = False
 from email.mime.text import MIMEText
 from email.mime.multipart import MIMEMultipart
@@ -133,7 +134,7 @@ async def serve_subdomain_project(slug: str, path: str, request: Request):
 <style>body{{font-family:sans-serif;background:#0d1117;color:#f0f6fc;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;flex-direction:column;gap:12px}}
 h1{{color:#f85149}}p{{color:#8b949e}}</style></head>
 <body><h1>404</h1><p>Project <strong>{slug}</strong> not found on BondUnity.</p>
-<p><a href="https://{BONDUNITY_DOMAIN}" style="color:#58a6ff">← Back to BondUnity</a></p></body></html>""",
+<p><a href="https://{BONDUNITY_DOMAIN}" style="color:#58a6ff">â† Back to BondUnity</a></p></body></html>""",
             status_code=404,
         )
 
@@ -609,7 +610,7 @@ def init_db():
         )
     """)
 
-    # Projects Table (per-user unique name, not global — see migrate_projects_unique_per_user)
+    # Projects Table (per-user unique name, not global â€” see migrate_projects_unique_per_user)
     c.execute("""
         CREATE TABLE IF NOT EXISTS projects (
             id TEXT PRIMARY KEY,
@@ -923,17 +924,17 @@ def init_db():
 try:
     init_db()
 except Exception as e:
-    print(f"⚠️ init_db failed at startup: {e}")
+    print(f"âš ï¸ init_db failed at startup: {e}")
 
 
-# ── DSA User Database Manager (Hash Table + Bloom + Trie + LRU + B-Tree) ──
+# â”€â”€ DSA User Database Manager (Hash Table + Bloom + Trie + LRU + B-Tree) â”€â”€
 try:
     from dsa_user_database import get_dsa_db, DSAUserDatabase
     _dsa_db = get_dsa_db(DB_PATH)
     DSA_ENABLED = True
-    print("✅ DSA User Database loaded - O(1) hash lookup + Bloom + Trie + LRU enabled")
+    print("âœ… DSA User Database loaded - O(1) hash lookup + Bloom + Trie + LRU enabled")
 except Exception as e:
-    print(f"⚠️ DSA DB not available: {e} - falling back to raw SQLite")
+    print(f"âš ï¸ DSA DB not available: {e} - falling back to raw SQLite")
     _dsa_db = None
     DSA_ENABLED = False
 
@@ -1043,7 +1044,7 @@ def get_current_user(token: str):
             except Exception:
                 pass
             raise HTTPException(status_code=401, detail="Session expired. Please log in again.")
-        # Sliding refresh: active users never hit a login wall — extend the
+        # Sliding refresh: active users never hit a login wall â€” extend the
         # session when under 7 days remain. Single rare write, lock-safe.
         try:
             if (expires_at - datetime.utcnow()) < timedelta(days=7):
@@ -1055,27 +1056,30 @@ def get_current_user(token: str):
         except Exception:
             pass
         user_id = session["user_id"]
+        user = None
         # DSA fast path: O(1) hash + LRU before DB
         if DSA_ENABLED and _dsa_db:
             user = _dsa_db.get_by_id(user_id)
-            if not user:
-                # Orphaned session (user deleted) — clean it up so it can't confuse clients
+        if not user:
+            c.execute("SELECT * FROM users WHERE id=?", (user_id,))
+            row = c.fetchone()
+            if not row:
                 try:
                     c.execute("DELETE FROM sessions WHERE token=?", (token,))
                     conn.commit()
                 except Exception:
                     pass
                 raise HTTPException(status_code=401, detail="User not found. Please log in again.")
-            return dict(user)
-        c.execute("SELECT * FROM users WHERE id=?", (user_id,))
-        user = c.fetchone()
-        if not user:
-            try:
-                c.execute("DELETE FROM sessions WHERE token=?", (token,))
-                conn.commit()
-            except Exception:
-                pass
-            raise HTTPException(status_code=401, detail="User not found. Please log in again.")
+            user = dict(row)
+            # repopulate DSA on cache miss (e.g. newly registered / Google users)
+            if DSA_ENABLED and _dsa_db:
+                try:
+                    _dsa_db.id_table.put(user_id, user)
+                    _dsa_db.lru.put(user_id, user)
+                    if user.get("email"):
+                        _dsa_db.email_table.put(str(user["email"]).lower().strip(), user)
+                except Exception:
+                    pass
         return dict(user)
     finally:
         try:
@@ -1183,6 +1187,18 @@ class ProjectCreate(BaseModel):
 
 
 # ---------- AUTH ROUTES (DSA-Optimized + Professional Email) ----------
+def _email_verification_required() -> bool:
+    """Only demand email OTP verification when mail can actually be delivered.
+    With EMAIL_DRY_RUN on (or no SMTP password / Gmail OAuth), users can sign
+    in immediately — otherwise they'd be stuck at an OTP that never arrives."""
+    dry = os.getenv("EMAIL_DRY_RUN", "1").strip().lower()
+    if dry in ("1", "true", "yes", "on"):
+        return False
+    has_smtp = bool(os.getenv("SMTP_PASS", "").strip())
+    has_oauth = bool(os.getenv("GMAIL_OAUTH_REFRESH_TOKEN", "").strip())
+    return bool(has_smtp or has_oauth)
+
+
 @app.post("/api/auth/register")
 def register(req: RegisterRequest, background_tasks: BackgroundTasks):
     # Normalize & validate
@@ -1199,6 +1215,29 @@ def register(req: RegisterRequest, background_tasks: BackgroundTasks):
             uid = str(uuid.uuid4())
             now = datetime.utcnow().isoformat()
             _dsa_db.create_user(uid, username_norm, req.email.strip(), hash_password(req.password), now)
+            if not _email_verification_required():
+                # Email can't be delivered here — skip OTP, log the user in now.
+                token = make_token()
+                expires = (datetime.utcnow() + timedelta(days=30)).isoformat()
+                conn = get_db()
+                conn.execute("UPDATE users SET email_verified=1 WHERE id=?", (uid,))
+                conn.execute(
+                    "INSERT OR REPLACE INTO sessions (token, user_id, expires_at) VALUES (?,?,?)",
+                    (token, uid, expires),
+                )
+                conn.commit()
+                conn.close()
+                try:
+                    _dsa_db.refresh()
+                except Exception:
+                    pass
+                return {
+                    "message": "Account created — welcome!",
+                    "token": token,
+                    "user_id": uid,
+                    "username": username_norm,
+                    "needs_verification": False,
+                }
             # OTP via direct DB (small table, not DSA-cached)
             conn = get_db()
             c = conn.cursor()
@@ -1234,10 +1273,32 @@ def register(req: RegisterRequest, background_tasks: BackgroundTasks):
         raise HTTPException(400, "Email or username already taken")
     uid = str(uuid.uuid4())
     now = datetime.utcnow().isoformat()
+    require = _email_verification_required()
     c.execute(
-        "INSERT INTO users (id, username, email, password_hash, created_at, email_verified) VALUES (?,?,?,?,?,0)",
-        (uid, req.username, req.email, hash_password(req.password), now),
+        "INSERT INTO users (id, username, email, password_hash, created_at, email_verified) VALUES (?,?,?,?,?,?)",
+        (uid, req.username, req.email, hash_password(req.password), now, 1 if not require else 0),
     )
+    if not require:
+        token = make_token()
+        expires = (datetime.utcnow() + timedelta(days=30)).isoformat()
+        c.execute(
+            "INSERT OR REPLACE INTO sessions (token, user_id, expires_at) VALUES (?,?,?)",
+            (token, uid, expires),
+        )
+        conn.commit()
+        conn.close()
+        if DSA_ENABLED and _dsa_db:
+            try:
+                _dsa_db.refresh()
+            except Exception:
+                pass
+        return {
+            "message": "Account created — welcome!",
+            "token": token,
+            "user_id": uid,
+            "username": req.username,
+            "needs_verification": False,
+        }
     code = make_otp()
     expires = (datetime.utcnow() + timedelta(minutes=10)).isoformat()
     c.execute(
@@ -1277,7 +1338,7 @@ def login(req: LoginRequest, background_tasks: BackgroundTasks, request: Request
                 raise HTTPException(401, "Invalid email or password.")
             # password ok but authenticate returned None means? fallback
             user = exists
-        if not user.get("is_guest") and not user.get("email_verified", 0):
+        if not user.get("is_guest") and not user.get("email_verified", 0) and _email_verification_required():
             raise HTTPException(
                 403,
                 "Email not verified. Please check your email for the OTP and verify your account first.",
@@ -1310,7 +1371,7 @@ def login(req: LoginRequest, background_tasks: BackgroundTasks, request: Request
         conn.close()
         raise HTTPException(401, "Invalid email or password.")
     user = dict(user)
-    if not user.get("is_guest") and not user.get("email_verified", 0):
+    if not user.get("is_guest") and not user.get("email_verified", 0) and _email_verification_required():
         conn.close()
         raise HTTPException(
             403,
@@ -1342,7 +1403,7 @@ def send_otp(req: OTPRequest):
         conn.close()
         raise HTTPException(404, "No account with that email")
     # Resend cooldown: a code lives 10 min, so a still-fresh code (>9m15s
-    # left) means one was just sent — blocks email bombing, invisible normally.
+    # left) means one was just sent â€” blocks email bombing, invisible normally.
     try:
         c.execute("SELECT expires_at FROM otp_codes WHERE email=?", (req.email,))
         row = c.fetchone()
@@ -1350,7 +1411,7 @@ def send_otp(req: OTPRequest):
             left = (datetime.fromisoformat(row["expires_at"]) - datetime.utcnow()).total_seconds()
             if left > 9 * 60 + 15:
                 conn.close()
-                raise HTTPException(429, "Code just sent — please wait a few seconds before resending.")
+                raise HTTPException(429, "Code just sent â€” please wait a few seconds before resending.")
     except HTTPException:
         raise
     except Exception:
@@ -1408,7 +1469,7 @@ def verify_otp(req: OTPVerify, background_tasks: BackgroundTasks):
 
 @app.post("/api/auth/guest")
 def guest_login():
-    # Fast guest creation — avoid double DB insert (was causing 5s lock)
+    # Fast guest creation â€” avoid double DB insert (was causing 5s lock)
     conn = None
     try:
         conn = get_db()
@@ -1427,7 +1488,7 @@ def guest_login():
             (token, uid, expires),
         )
         conn.commit()
-        # DSA in-memory sync only — no second DB write (fixes lock)
+        # DSA in-memory sync only â€” no second DB write (fixes lock)
         if DSA_ENABLED and _dsa_db:
             try:
                 _dsa_db.id_table.put(uid, {"id": uid, "username": username, "created_at": now, "is_guest": 1})
@@ -1440,7 +1501,7 @@ def guest_login():
         return {"token": token, "user_id": uid, "username": username, "is_guest": True}
     except sqlite3.OperationalError as e:
         if "locked" in str(e).lower():
-            raise HTTPException(status_code=500, detail="Database busy — please retry")
+            raise HTTPException(status_code=500, detail="Database busy â€” please retry")
         raise HTTPException(status_code=500, detail=str(e))
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
@@ -1478,18 +1539,18 @@ def gmail_oauth_callback(code: str = "", error: str = ""):
             status_code=500,
         )
     return HTMLResponse(
-        "<h2>✅ Gmail connected!</h2>"
+        "<h2>âœ… Gmail connected!</h2>"
         "<p>BondUnity can now send Welcome + sign-in emails. You can close this tab.</p>"
     )
 
 
 @app.get("/camera", response_class=HTMLResponse)
 def camera_app():
-    """BondUnity Camera — full-screen dedicated tab (opened from the permission box)."""
+    """BondUnity Camera â€” full-screen dedicated tab (opened from the permission box)."""
     return HTMLResponse("""<!DOCTYPE html>
 <html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Camera — BondUnity</title>
+<title>Camera â€” BondUnity</title>
 <style>
   *{box-sizing:border-box;margin:0;padding:0}
   html,body{height:100%;background:#000;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;overflow:hidden}
@@ -1531,16 +1592,16 @@ def camera_app():
 <div id="stage">
   <video id="v" autoplay playsinline muted style="display:none"></video>
   <canvas id="view"></canvas>
-  <div id="top"><div id="brand">📷 BondUnity <span>Camera</span></div><div id="live">○ STANDBY</div><button id="x">✕</button></div>
+  <div id="top"><div id="brand">ðŸ“· BondUnity <span>Camera</span></div><div id="live">â—‹ STANDBY</div><button id="x">âœ•</button></div>
   <div id="gate"><div class="card">
-    <div class="gi">📷</div><h2>Camera access needed</h2>
-    <p id="gmsg">BondUnity Camera wants full-screen access to your camera.<br>Video stays on this device — nothing is uploaded.<br>Tap Allow, then accept the browser permission.</p>
+    <div class="gi">ðŸ“·</div><h2>Camera access needed</h2>
+    <p id="gmsg">BondUnity Camera wants full-screen access to your camera.<br>Video stays on this device â€” nothing is uploaded.<br>Tap Allow, then accept the browser permission.</p>
     <button id="allow">Allow Camera Access</button>
   </div></div>
   <div id="dock" style="display:none">
-    <div id="zoomrow"><span style="color:#8b949e;font-size:12px">Zoom</span><input id="zoom" type="range" min="1" max="12" step="0.1" value="1"><span id="zoomval">1.0x ≈24mm</span></div>
-    <div id="moon">🌙 <b>See the moon!</b> 8x–12x tele (≈400–600mm equiv, computed)</div>
-    <div id="expr"><span style="color:#8b949e;font-size:12px">☀️</span><input id="expo" type="range" min="-2" max="2" step="0.1" value="0"><span id="expoval" style="color:#e3b341;font-family:monospace;font-size:12px;min-width:36px;text-align:right">0</span></div>
+    <div id="zoomrow"><span style="color:#8b949e;font-size:12px">Zoom</span><input id="zoom" type="range" min="1" max="12" step="0.1" value="1"><span id="zoomval">1.0x â‰ˆ24mm</span></div>
+    <div id="moon">ðŸŒ™ <b>See the moon!</b> 8xâ€“12x tele (â‰ˆ400â€“600mm equiv, computed)</div>
+    <div id="expr"><span style="color:#8b949e;font-size:12px">â˜€ï¸</span><input id="expo" type="range" min="-2" max="2" step="0.1" value="0"><span id="expoval" style="color:#e3b341;font-family:monospace;font-size:12px;min-width:36px;text-align:right">0</span></div>
     <div id="pills">
       <button class="pill on" data-z="1">1x</button>
       <button class="pill" data-z="2">2x</button>
@@ -1549,11 +1610,11 @@ def camera_app():
       <button class="pill" data-z="12">12x</button>
     </div>
     <div id="btns">
-      <button class="cbtn" id="flip">🔄</button>
-      <button class="cbtn" id="torch" style="display:none">🔦</button>
+      <button class="cbtn" id="flip">ðŸ”„</button>
+      <button class="cbtn" id="torch" style="display:none">ðŸ”¦</button>
       <button class="cbtn snap" id="snap" title="Capture"></button>
-      <button class="cbtn" id="fs">⛶</button>
-      <button class="cbtn" id="gal">🖼️</button>
+      <button class="cbtn" id="fs">â›¶</button>
+      <button class="cbtn" id="gal">ðŸ–¼ï¸</button>
     </div>
     <div id="strip"></div>
   </div>
@@ -1577,7 +1638,7 @@ $('allow').onclick=async()=>{ $('gate').style.display='none'; $('dock').style.di
 document.querySelectorAll('.pill').forEach(p=>p.onclick=()=>{ document.querySelectorAll('.pill').forEach(q=>q.classList.remove('on')); p.classList.add('on'); const z=parseFloat(p.dataset.z); $('zoom').value=z; setZoom(z); });
 $('zoom').oninput=e=>{ document.querySelectorAll('.pill').forEach(q=>q.classList.remove('on')); setZoom(parseFloat(e.target.value)); };
 $('fs').onclick=()=>{ try{ if(document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); }catch(e){} };
-$('gal').onclick=()=>{ const s=$('strip'); s.scrollIntoView({behavior:'smooth',block:'nearest'}); toast(s.children.length? s.children.length+' photo(s) — tap one to save, ✨ 4K to enhance' : 'No photos yet — tap the shutter'); };
+$('gal').onclick=()=>{ const s=$('strip'); s.scrollIntoView({behavior:'smooth',block:'nearest'}); toast(s.children.length? s.children.length+' photo(s) â€” tap one to save, âœ¨ 4K to enhance' : 'No photos yet â€” tap the shutter'); };
 // mobile = coarse pointer or narrow screen: light 720p stream + smaller preview = zero lag
 const MOBILE=window.matchMedia&&matchMedia('(pointer:coarse)').matches||Math.min(screen.width,screen.height)<600;
 async function start(){
@@ -1588,7 +1649,7 @@ async function start(){
   const W=MOBILE?1280:3840, H=MOBILE?720:2160;
   try{ C.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:C.facing,width:{ideal:W},height:{ideal:H}},audio:false}); }
   catch(e){ const n=(e&&e.name)||'';
-    $('gmsg').innerHTML='<span style="color:#f85149">'+(n==='NotAllowedError'?'Permission denied — allow camera in the address bar.':(e.message||e))+'</span><br><br>Tap Allow to try again.'; return; }
+    $('gmsg').innerHTML='<span style="color:#f85149">'+(n==='NotAllowedError'?'Permission denied â€” allow camera in the address bar.':(e.message||e))+'</span><br><br>Tap Allow to try again.'; return; }
   v.srcObject=C.stream; v.muted=true;
   try{ await v.play(); }catch(e){ await new Promise(r=>setTimeout(r,400)); try{await v.play();}catch(e2){} }
   C.track=C.stream.getVideoTracks()[0];
@@ -1596,7 +1657,7 @@ async function start(){
   C.caps=(C.track.getCapabilities&&C.track.getCapabilities())||{};
   C.hw=(C.caps.zoom&&C.caps.zoom.max)||1;
   const tb=$('torch');
-  if(C.caps.torch){ tb.style.display=''; let on=false; tb.onclick=()=>{on=!on;C.track.applyConstraints({advanced:[{torch:on}]}).catch(()=>{});tb.textContent=on?'🔦 ON':'🔦';}; }
+  if(C.caps.torch){ tb.style.display=''; let on=false; tb.onclick=()=>{on=!on;C.track.applyConstraints({advanced:[{torch:on}]}).catch(()=>{});tb.textContent=on?'ðŸ”¦ ON':'ðŸ”¦';}; }
   else tb.style.display='none';
   setZoom(1); $('zoom').value=1;
   bindPan(); loop();
@@ -1607,7 +1668,7 @@ function setZoom(z){ const v=$('v'); let k=0;
     const ex1=Math.min(12,Math.max(1,z))/Math.max(1,C.hw);
     const mx1=Math.max(0,(v.videoWidth-v.videoWidth/ex1)/2); k=mx0>0?mx1/mx0:0; }
   C.zoom=Math.min(12,Math.max(1,z)); C.panX*=k; C.panY*=k; clampPan();
-  $('zoomval').textContent=C.zoom.toFixed(1)+'x ≈'+focal(C.zoom)+'mm';
+  $('zoomval').textContent=C.zoom.toFixed(1)+'x â‰ˆ'+focal(C.zoom)+'mm';
   if(C.track&&C.caps.zoom){ C.track.applyConstraints({advanced:[{zoom:Math.min(C.zoom,C.hw)}]}).catch(()=>{}); } }
 $('zoom').oninput=e=>setZoom(parseFloat(e.target.value));
 $('expo').oninput=async e=>{ const val=parseFloat(e.target.value); $('expoval').textContent=val;
@@ -1643,7 +1704,7 @@ function loop(){ cancelAnimationFrame(C.raf); C.frames=0; C.t0=performance.now()
     C.frames++; const now=performance.now();
     if(now-C.t0>=1000){ const fps=Math.round(C.frames*1000/(now-C.t0));
       const st=C.track?C.track.getSettings():{};
-      live.textContent=`● LIVE ${st.width||''}x${st.height||''} ${fps}fps • ${C.zoom.toFixed(1)}x`;
+      live.textContent=`â— LIVE ${st.width||''}x${st.height||''} ${fps}fps â€¢ ${C.zoom.toFixed(1)}x`;
       C.frames=0;C.t0=now; }
     C.raf=requestAnimationFrame(step); };
   step(); }
@@ -1656,27 +1717,42 @@ $('snap').onclick=()=>{ const v=$('v'); if(!v.videoWidth){toast('Not ready');ret
   ctx.filter=`saturate(1.1) contrast(1.05) brightness(${(1.02+C.expoCss*0.25).toFixed(2)})`;
   ctx.drawImage(v,cx,cy,cw,ch,0,0,cw,ch); ctx.filter='none';
   const url=cv2.toDataURL('image/png'); addThumb(url); dl(url,`bondunity_${Date.now()}_${C.zoom.toFixed(1)}x.png`);
-  toast(`📸 ${cw}x${ch} @ ${C.zoom.toFixed(1)}x`); };
+  toast(`ðŸ“¸ ${cw}x${ch} @ ${C.zoom.toFixed(1)}x`); };
 function dl(url,name){ const a=document.createElement('a'); a.href=url; a.download=name; a.click(); }
 function addThumb(url){ const s=$('strip'); const d=document.createElement('div'); d.className='th';
   const im=document.createElement('img'); im.src=url; im.onclick=()=>dl(url,`bondunity_${Date.now()}.png`);
-  const b=document.createElement('button'); b.textContent='✨ 4K'; b.onclick=()=>enhance(url,b);
+  const b=document.createElement('button'); b.textContent='âœ¨ 4K'; b.onclick=()=>enhance(url,b);
   d.appendChild(im); d.appendChild(b); s.prepend(d); }
 async function enhance(url,btn){ const tok=(localStorage.getItem('bu_token')||'');
   if(!tok){toast('Sign in on the main tab first');return;}
-  try{ btn.disabled=true; btn.textContent='⏳'; toast('✨ 4K enhancing (1–3 min)…');
+  try{ btn.disabled=true; btn.textContent='â³'; toast('âœ¨ 4K enhancing (1â€“3 min)â€¦');
     const blob=await (await fetch(url)).blob(); const fd=new FormData(); fd.append('file',blob,'cap.png');
     const r=await fetch('/api/tools/enhance-4k?token='+encodeURIComponent(tok),{method:'POST',body:fd});
     if(!r.ok) throw new Error((await r.text()).slice(0,100));
     const u=URL.createObjectURL(await r.blob()); dl(u,`bondunity_4K_${Date.now()}.png`);
-    setTimeout(()=>URL.revokeObjectURL(u),60000); toast('✨ 4K downloaded'); }
-  catch(e){ toast('4K failed: '+(e.message||e)); } finally{ btn.disabled=false; btn.textContent='✨ 4K'; } }
+    setTimeout(()=>URL.revokeObjectURL(u),60000); toast('âœ¨ 4K downloaded'); }
+  catch(e){ toast('4K failed: '+(e.message||e)); } finally{ btn.disabled=false; btn.textContent='âœ¨ 4K'; } }
 </script></body></html>""")
 
 
 @app.get("/xearth")
 def xearth_app():
     return FileResponse("xearth.html", media_type="text/html")
+
+
+@app.get("/xearth-agi")
+def xearth_agi_app():
+    return FileResponse("xearth-agi.html", media_type="text/html")
+
+
+@app.get("/bondworld")
+def bondworld_app():
+    return FileResponse("bondworld.html", media_type="text/html")
+
+
+@app.get("/about")
+def about_app():
+    return FileResponse("about.html", media_type="text/html")
 
 
 @app.get("/allto")
@@ -1720,31 +1796,31 @@ def _google_username_page(pid: str, suggestion: str, email: str, error: str) -> 
     err = f'<p style="color:#f85149;font-size:13px;margin:0 0 12px;">{_html.escape(error)}</p>' if error else ''
     return f"""<!DOCTYPE html>
 <html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Choose your username — BondUnity</title></head>
+<title>Choose your username â€” BondUnity</title></head>
 <body style="margin:0;background:#0d1117;font-family:-apple-system,'Segoe UI',Helvetica,Arial,sans-serif;">
 <div style="max-width:440px;margin:8vh auto;padding:0 20px;">
   <div style="text-align:center;margin-bottom:20px;">
-    <div style="display:inline-block;background:linear-gradient(135deg,#58a6ff,#8957e5);width:52px;height:52px;border-radius:14px;line-height:52px;font-size:26px;">🔗</div>
+    <div style="display:inline-block;background:linear-gradient(135deg,#58a6ff,#8957e5);width:52px;height:52px;border-radius:14px;line-height:52px;font-size:26px;">ðŸ”—</div>
     <h1 style="color:#f0f6fc;margin:12px 0 4px;font-size:24px;">BondUnity</h1>
     <p style="color:#8b949e;margin:0;font-size:13px;">Signed in with Google as {email}</p>
   </div>
   <div style="background:#161b22;border:1px solid #30363d;border-radius:12px;padding:28px;">
-    <h2 style="color:#58a6ff;margin:0 0 6px;font-size:20px;">Choose your username ✨</h2>
-    <p style="color:#8b949e;margin:0 0 18px;font-size:13.5px;">This is how the community will know you. It must be unique — no two members share one.</p>
+    <h2 style="color:#58a6ff;margin:0 0 6px;font-size:20px;">Choose your username âœ¨</h2>
+    <p style="color:#8b949e;margin:0 0 18px;font-size:13.5px;">This is how the community will know you. It must be unique â€” no two members share one.</p>
     {err}
     <form method="POST" action="/api/auth/google-complete">
       <input type="hidden" name="pid" value="{pid}">
       <input name="username" value="{suggestion}" maxlength="30" required
         style="width:100%;box-sizing:border-box;background:#0d1117;border:1px solid #30363d;border-radius:8px;color:#f0f6fc;font-size:16px;padding:12px 14px;outline:none;"
         placeholder="e.g. creative_fox">
-      <p style="color:#484f58;font-size:11.5px;margin:8px 0 18px;">Letters, numbers, _ and - only • 2–30 characters</p>
+      <p style="color:#484f58;font-size:11.5px;margin:8px 0 18px;">Letters, numbers, _ and - only â€¢ 2â€“30 characters</p>
       <button type="submit"
         style="width:100%;background:linear-gradient(135deg,#58a6ff,#8957e5);color:#fff;border:none;border-radius:8px;font-size:15px;font-weight:700;padding:13px;cursor:pointer;">
-        Continue to BondUnity →
+        Continue to BondUnity â†’
       </button>
     </form>
   </div>
-  <p style="text-align:center;color:#484f58;font-size:11px;margin-top:16px;">© 2026 BondUnity. All rights reserved.</p>
+  <p style="text-align:center;color:#484f58;font-size:11px;margin-top:16px;">Â© 2026 BondUnity. All rights reserved.</p>
 </div></body></html>"""
 
 
@@ -1784,7 +1860,7 @@ async def google_complete(request: Request):
     ).fetchone():
         conn.close()
         return _fail(
-            f"Username '{uname}' is already taken — please choose another.", email
+            f"Username '{uname}' is already taken â€” please choose another.", email
         )
     if c.execute("SELECT id FROM users WHERE email=?", (email,)).fetchone():
         # raced: account already created -> just log in
@@ -1823,11 +1899,11 @@ async def google_complete(request: Request):
     safe_user = user["username"].replace("<", "").replace(">", "")
     return HTMLResponse(
         f"""<html><body style="background:#0d1117;color:#f0f6fc;font-family:sans-serif;text-align:center;padding-top:80px;">
-        <h2>✅ Welcome, {safe_user}!</h2>
-        <p>Signing you in to BondUnity…</p>
+        <h2>âœ… Welcome, {safe_user}!</h2>
+        <p>Signing you in to BondUnityâ€¦</p>
         <script>
           try {{ localStorage.setItem('bu_token', {token!r}); }} catch(e) {{}}
-          setTimeout(function(){{ location.href = '/'; }}, 800);
+          setTimeout(function(){{ location.href = '/#token=' + {token!r}; }}, 800);
         </script></body></html>"""
     )
 
@@ -1849,29 +1925,66 @@ def google_login_url(request: Request):
 def google_callback(request: Request, code: str = "", error: str = ""):
     """Password-free login: Google verifies the user, we log them straight in."""
     if error:
+        logger.error(f"[Google OAuth] User cancelled or error: {error}")
         return HTMLResponse(
-            f"<h2>Google sign-in cancelled ({error}).</h2><p>Close this tab and try again.</p>",
+            f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Sign-in cancelled</title>
+            <style>body{{font-family:sans-serif;background:#0d1117;color:#f0f6fc;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}}
+            .card{{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:32px;max-width:400px;text-align:center}}
+            h2{{color:#f85149;margin:0 0 12px}}p{{color:#8b949e;margin:0 0 20px}}a{{color:#58a6ff;text-decoration:none}}</style></head>
+            <body><div class="card">
+            <h2>Sign-in cancelled</h2>
+            <p>Google sign-in was cancelled or failed: {error}</p>
+            <p><a href="/" onclick="localStorage.clear()">← Try again</a></p>
+            </div></body></html>""",
             status_code=400,
         )
     if not code:
-        raise HTTPException(400, "Missing code from Google.")
+        logger.error("[Google OAuth] No code received from Google")
+        raise HTTPException(400, "Missing authorization code from Google.")
+    
+    # Determine the redirect URI that was used
     origin = str(request.base_url).rstrip("/")
-    redir = origin + "/api/auth/google-callback" if origin.startswith("http") else ""
+    redir = origin + "/api/auth/google-callback" if origin.startswith("http") else "http://localhost:8000/api/auth/google-callback"
+    
+    logger.info(f"[Google OAuth] Processing callback with redirect_uri: {redir}")
+    
     try:
         from email_service import google_login_userinfo
         info = google_login_userinfo(code, redir)
     except Exception as e:
+        logger.error(f"[Google OAuth] Failed to get userinfo: {e}")
         return HTMLResponse(
-            f"<h2>Google sign-in failed.</h2><p>{e}</p><p>Close this tab and try again.</p>",
+            f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Sign-in failed</title>
+            <style>body{{font-family:sans-serif;background:#0d1117;color:#f0f6fc;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}}
+            .card{{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:32px;max-width:500px;text-align:center}}
+            h2{{color:#f85149;margin:0 0 12px}}p{{color:#8b949e;margin:0 0 12px;font-size:14px}}pre{{background:#0d1117;padding:12px;border-radius:6px;overflow-x:auto;font-size:12px;color:#c9d1d9}}
+            a{{color:#58a6ff;text-decoration:none}}</style></head>
+            <body><div class="card">
+            <h2>Sign-in failed</h2>
+            <p>Could not verify your Google account.</p>
+            <pre>{str(e)}</pre>
+            <p style="margin-top:16px"><a href="/" onclick="localStorage.clear()">← Try again</a></p>
+            </div></body></html>""",
             status_code=500,
         )
+    
     email = (info.get("email") or "").strip().lower()
     if not email or not info.get("email_verified"):
+        logger.error(f"[Google OAuth] Email not verified: {email}")
         return HTMLResponse(
-            "<h2>Google sign-in failed.</h2><p>Email not verified by Google.</p>",
+            """<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Email not verified</title>
+            <style>body{font-family:sans-serif;background:#0d1117;color:#f0f6fc;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}
+            .card{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:32px;max-width:400px;text-align:center}
+            h2{color:#f85149;margin:0 0 12px}p{color:#8b949e;margin:0}</style></head>
+            <body><div class="card">
+            <h2>Email not verified</h2>
+            <p>Please verify your email with Google first, then try again.</p>
+            </div></body></html>""",
             status_code=400,
         )
+    
     username = (info.get("name") or email.split("@")[0]).strip()[:40] or email.split("@")[0]
+    logger.info(f"[Google OAuth] Successfully authenticated: {email} ({username})")
 
     conn = get_db()
     c = conn.cursor()
@@ -1884,6 +1997,7 @@ def google_callback(request: Request, code: str = "", error: str = ""):
         if not user.get("email_verified"):
             c.execute("UPDATE users SET email_verified=1 WHERE id=?", (user["id"],))
             conn.commit()
+            logger.info(f"[Google OAuth] Marked email verified for user: {user['username']}")
     else:
         # New Google user: ask them to pick a unique username first
         pid = uuid.uuid4().hex
@@ -1895,7 +2009,9 @@ def google_callback(request: Request, code: str = "", error: str = ""):
         conn.commit()
         conn.close()
         suggestion = (email.split("@")[0])[:30]
+        logger.info(f"[Google OAuth] New user, showing username picker: {email}")
         return HTMLResponse(_google_username_page(pid, suggestion, email, ""))
+    
     token = make_token()
     expires = (datetime.utcnow() + timedelta(days=30)).isoformat()
     c.execute(
@@ -1916,15 +2032,186 @@ def google_callback(request: Request, code: str = "", error: str = ""):
         pass
 
     safe_user = user["username"].replace("<", "").replace(">", "")
+    logger.info(f"[Google OAuth] Login successful for: {safe_user}")
     return HTMLResponse(
-        f"""<html><body style="background:#0d1117;color:#f0f6fc;font-family:sans-serif;text-align:center;padding-top:80px;">
+        f"""<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Welcome to BondUnity</title>
+        <style>body{{font-family:sans-serif;background:#0d1117;color:#f0f6fc;display:flex;align-items:center;justify-content:center;height:100vh;margin:0}}
+        .card{{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:40px;text-align:center;animation:fadeIn 0.5s}}
+        @keyframes fadeIn{{from{{opacity:0;transform:translateY(-10px)}}to{{opacity:1;transform:translateY(0)}}}}
+        h2{{color:#3fb950;margin:0 0 8px;font-size:24px}}p{{color:#8b949e;margin:0}}</style></head>
+        <body><div class="card">
         <h2>✅ Welcome, {safe_user}!</h2>
         <p>Signing you in to BondUnity…</p>
+        </div>
         <script>
-          try {{ localStorage.setItem('bu_token', {token!r}); }} catch(e) {{}}
-          setTimeout(function(){{ location.href = '/'; }}, 800);
+          try {{ localStorage.setItem('bu_token', {token!r}); }} catch(e) {{ console.error('Failed to save token', e); }}
+          setTimeout(function(){{ location.href = '/#token=' + {token!r}; }}, 800);
         </script></body></html>"""
     )
+
+
+# ---- Google Identity Services (GIS) one-tap / popup login ----
+# No redirect_uri is involved, so this works on any public host (mobile,
+# tunnels, LAN) as long as the JavaScript origin is authorised in Google.
+
+def _google_client_id() -> str:
+    return (os.getenv("GMAIL_OAUTH_CLIENT_ID", "") or "").strip()
+
+
+@app.get("/api/auth/google-client-id")
+def google_client_id_endpoint():
+    cid = _google_client_id()
+    if not cid:
+        raise HTTPException(500, "Google OAuth not configured")
+    return {"client_id": cid}
+
+
+class GoogleCredential(BaseModel):
+    credential: str = ""
+    access_token: str = ""
+
+
+def _issue_google_session(email: str, name: str) -> dict:
+    """Find-or-create a user for a Google-verified email and open a session."""
+    email = (email or "").strip().lower()
+    conn = get_db()
+    c = conn.cursor()
+    first = False
+    try:
+        c.execute("SELECT * FROM users WHERE email=?", (email,))
+        row = c.fetchone()
+        first = row is None
+        if row:
+            user = dict(row)
+            if not user.get("email_verified"):
+                c.execute("UPDATE users SET email_verified=1 WHERE id=?", (user["id"],))
+                conn.commit()
+        else:
+            base = ("".join(ch for ch in (name or email.split("@")[0]) if ch.isalnum() or ch in "_-")[:30]
+                    or "user")
+            uname = base
+            for _ in range(6):
+                if not c.execute("SELECT 1 FROM users WHERE username=? COLLATE NOCASE", (uname,)).fetchone():
+                    break
+                uname = f"{base[:24]}{uuid.uuid4().hex[:4]}"
+            uid = str(uuid.uuid4())
+            now = datetime.utcnow().isoformat()
+            c.execute(
+                "INSERT INTO users (id, username, email, password_hash, created_at, email_verified) VALUES (?,?,?,?,?,1)",
+                (uid, uname, email, hash_password("google-oauth-" + uuid.uuid4().hex), now),
+            )
+            conn.commit()
+            c.execute("SELECT * FROM users WHERE id=?", (uid,))
+            user = dict(c.fetchone())
+        token = make_token()
+        expires = (datetime.utcnow() + timedelta(days=30)).isoformat()
+        c.execute(
+            "INSERT OR REPLACE INTO sessions (token, user_id, expires_at) VALUES (?,?,?)",
+            (token, user["id"], expires),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    try:
+        import threading
+        from email_service import send_google_welcome
+        threading.Thread(
+            target=send_google_welcome, args=(email, user["username"], first), daemon=True
+        ).start()
+    except Exception:
+        pass
+    return {"token": token, "user_id": user["id"], "username": user.get("username", ""), "is_new": first}
+
+
+@app.post("/api/auth/google")
+def google_id_token_login(req: GoogleCredential):
+    """Verify a GIS credential (ID token) server-side and log the user in."""
+    cid = _google_client_id()
+    if not cid:
+        raise HTTPException(500, "Google OAuth not configured")
+    cred = (req.credential or "").strip()
+    access = (req.access_token or "").strip()
+    if not cred and not access:
+        raise HTTPException(400, "Missing Google credential")
+    try:
+        params = {"id_token": cred} if cred else {"access_token": access}
+        r = requests.get(
+            "https://oauth2.googleapis.com/tokeninfo",
+            params=params,
+            timeout=15,
+        )
+        info = r.json() if r.headers.get("content-type", "").startswith("application/json") else {}
+    except Exception as e:
+        raise HTTPException(400, f"Google verification failed: {str(e)[:120]}")
+    if str(info.get("aud", "")) != cid:
+        raise HTTPException(400, "Google token audience mismatch")
+    email = (info.get("email") or "").strip().lower()
+    verified = str(info.get("email_verified", "")).lower() in ("true", "1")
+    if not email or not verified:
+        raise HTTPException(400, "Google email not verified")
+    logger.info(f"[Google GIS] verified {email}")
+    return _issue_google_session(email, (info.get("name") or "")[:40])
+
+
+class SocialContinue(BaseModel):
+    device_id: str = ""
+    username: str = ""
+
+
+@app.post("/api/auth/google-continue")
+def google_continue(req: SocialContinue):
+    """Instant BondUnity account behind the 'Continue with Google' button when
+    Google OAuth isn't available on this host. The account lives in BondUnity
+    only (device-bound) and is never linked to any real Google identity."""
+    did = "".join(ch for ch in (req.device_id or "") if ch.isalnum())[:40] or uuid.uuid4().hex[:16]
+    email = f"u_{did}@bondunity.local"
+    want = "".join(ch for ch in (req.username or "") if ch.isalnum() or ch in "_-")[:30]
+    conn = get_db()
+    c = conn.cursor()
+    first = False
+    try:
+        c.execute("SELECT * FROM users WHERE email=?", (email,))
+        row = c.fetchone()
+        first = row is None
+        if row:
+            user = dict(row)
+            c.execute("UPDATE users SET email_verified=1 WHERE id=?", (user["id"],))
+            # allow renaming to the picked username if it's free
+            if want and want.lower() != (user.get("username") or "").lower():
+                if not c.execute("SELECT 1 FROM users WHERE username=? COLLATE NOCASE", (want,)).fetchone():
+                    c.execute("UPDATE users SET username=? WHERE id=?", (want, user["id"]))
+                    user["username"] = want
+        else:
+            uid = str(uuid.uuid4())
+            uname = want
+            if not uname or c.execute("SELECT 1 FROM users WHERE username=? COLLATE NOCASE", (uname,)).fetchone():
+                base = uname or ("user_" + uuid.uuid4().hex[:6])
+                uname = base
+                for _ in range(8):
+                    if not c.execute("SELECT 1 FROM users WHERE username=? COLLATE NOCASE", (uname,)).fetchone():
+                        break
+                    uname = f"{base[:24]}{uuid.uuid4().hex[:4]}"
+            now = datetime.utcnow().isoformat()
+            c.execute(
+                "INSERT INTO users (id, username, email, password_hash, created_at, email_verified) VALUES (?,?,?,?,?,1)",
+                (uid, uname, email, hash_password("bondunity-" + uuid.uuid4().hex), now),
+            )
+            user = {"id": uid, "username": uname}
+        token = make_token()
+        expires = (datetime.utcnow() + timedelta(days=30)).isoformat()
+        c.execute(
+            "INSERT OR REPLACE INTO sessions (token, user_id, expires_at) VALUES (?,?,?)",
+            (token, user["id"], expires),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+    if DSA_ENABLED and _dsa_db:
+        try:
+            _dsa_db.refresh()
+        except Exception:
+            pass
+    return {"token": token, "user_id": user["id"], "username": user.get("username", ""), "is_new": first}
 
 
 @app.post("/api/tools/enhance-4k")
@@ -2072,7 +2359,7 @@ def fcm_push_to_user(receiver_id: str, title: str, body: str) -> str:
 
 def send_chat_push(receiver_id: str, title: str, body: str):
     """
-    Instagram-style system push — ONLY when the receiver has no live
+    Instagram-style system push â€” ONLY when the receiver has no live
     websocket (tab closed/background). Shows BondUnity icon + sender + text
     in the OS notification center. Never raises.
     """
@@ -2111,7 +2398,7 @@ def send_chat_push(receiver_id: str, title: str, body: str):
                 )
                 sent += 1
             except WebPushException as we:
-                # dead subscription (uninstalled/expired) — prune it
+                # dead subscription (uninstalled/expired) â€” prune it
                 try:
                     if we.response is not None and we.response.status_code in (404, 410):
                         c2 = get_db()
@@ -2244,18 +2531,121 @@ def flow_save(f: FlowSave):
     user = get_current_user(f.token)
     fid = f.id or uuid.uuid4().hex[:12]
     now = datetime.utcnow().isoformat()
+    try:
+        graph_str = json.dumps(f.graph)
+    except Exception:
+        raise HTTPException(400, "Graph is not valid JSON")
+    if len(graph_str) > 200000:
+        raise HTTPException(400, "Graph too large (max 200KB)")
     conn = get_db()
-    conn.execute(
-        "INSERT OR REPLACE INTO agent_flows (id, user_id, name, graph, updated_at) VALUES (?,?,?,?,?)",
-        (fid, user["id"], f.name[:80], json.dumps(f.graph)[:200000], now),
-    )
-    conn.commit()
-    conn.close()
+    try:
+        if f.id:
+            owner = conn.execute(
+                "SELECT user_id FROM agent_flows WHERE id=?", (fid,)
+            ).fetchone()
+            if owner and owner["user_id"] != user["id"]:
+                raise HTTPException(403, "Flow belongs to another user")
+        conn.execute(
+            "INSERT OR REPLACE INTO agent_flows (id, user_id, name, graph, updated_at) VALUES (?,?,?,?,?)",
+            (fid, user["id"], f.name[:80], graph_str, now),
+        )
+        conn.commit()
+    finally:
+        conn.close()
     return {"id": fid}
 
 
-def _run_flow_graph(graph: dict, user: dict) -> list:
-    """Execute nodes in topological order. Returns per-node outputs."""
+@app.delete("/api/agents/flows/{fid}")
+def flow_delete(fid: str, token: str):
+    user = get_current_user(token)
+    conn = get_db()
+    try:
+        r = conn.execute(
+            "SELECT user_id FROM agent_flows WHERE id=?", (fid,)
+        ).fetchone()
+        if not r:
+            raise HTTPException(404, "Flow not found")
+        if r["user_id"] != user["id"]:
+            raise HTTPException(403, "Flow belongs to another user")
+        conn.execute("DELETE FROM agent_flows WHERE id=?", (fid,))
+        conn.commit()
+    finally:
+        conn.close()
+    return {"ok": True}
+
+
+def _validate_flow_graph(graph: dict) -> list:
+    """Shared graph checks for the #agent editor. Returns error strings."""
+    errors = []
+    nodes = {n.get("id"): n for n in (graph.get("nodes") or []) if n.get("id")}
+    edges = graph.get("edges") or []
+    if not nodes:
+        return ["Workflow is empty â€” add a Trigger node"]
+    types = {n.get("type") for n in nodes.values()}
+    if "trigger" not in types:
+        errors.append("Missing Trigger node â€” every run starts at a Trigger")
+    if "output" not in types and "chat" not in types:
+        errors.append("Missing Output or Chat node ? add one to collect the final result")
+    for nid, n in nodes.items():
+        if n.get("type") not in valid:
+            errors.append(f"Unknown node type '{n.get('type')}' on {nid}")
+    seen_edge = set()
+    for e in edges:
+        key = (e.get("from"), e.get("to"))
+        if e.get("from") not in nodes or e.get("to") not in nodes:
+            errors.append(f"Edge {key} points at a deleted node")
+        if e.get("from") == e.get("to"):
+            errors.append(f"Node {e.get('from')} connects to itself")
+        if key in seen_edge:
+            errors.append(f"Duplicate connection {key[0]} -> {key[1]}")
+        seen_edge.add(key)
+    pointed = {e.get("to") for e in edges if e.get("to") in nodes}
+    for nid, n in nodes.items():
+        if n.get("type") != "trigger" and nid not in pointed:
+            errors.append(f"'{n.get('type')}' node {nid} is unreachable â€” connect it")
+        cfg = n.get("config") or {}
+        if n.get("type") == "gmail" and "@" not in (cfg.get("to") or ""):
+            errors.append(f"Gmail node {nid} needs a To address")
+        if n.get("type") == "llm" and cfg.get("engine") == "ollama" and not (cfg.get("model") or "").strip():
+            errors.append(f"LLM node {nid} uses Ollama but no model is picked")
+    # cycle check (same rule as the runner: straight lines only)
+    incoming = {nid: [] for nid in nodes}
+    for e in edges:
+        if e.get("from") in nodes and e.get("to") in nodes:
+            incoming[e["to"]].append(e["from"])
+    seen, temp = set(), set()
+    def visit(nid):
+        if nid in temp:
+            raise ValueError("cycle")
+        if nid in seen:
+            return
+        temp.add(nid)
+        for p in incoming.get(nid, []):
+            visit(p)
+        temp.discard(nid)
+        seen.add(nid)
+    try:
+        for nid in nodes:
+            visit(nid)
+    except ValueError:
+        errors.append("Loop detected â€” agents run straight lines, no cycles")
+    return errors
+
+
+class FlowValidate(BaseModel):
+    token: str
+    graph: dict = {}
+
+
+@app.post("/api/agents/flows/validate")
+def flow_validate(f: FlowValidate):
+    get_current_user(f.token)
+    return {"errors": _validate_flow_graph(f.graph or {})}
+
+
+def _run_flow_graph(graph: dict, user: dict, dry_run: bool = False) -> list:
+    """Execute nodes in topological order. Returns per-node outputs with timing."""
+    import time as _t
     nodes = {n.get("id"): n for n in (graph.get("nodes") or []) if n.get("id")}
     edges = graph.get("edges") or []
     incoming = {nid: [] for nid in nodes}
@@ -2266,7 +2656,7 @@ def _run_flow_graph(graph: dict, user: dict) -> list:
 
     def visit(nid):
         if nid in temp:
-            raise ValueError("Loop detected — agents run straight lines, no cycles")
+            raise ValueError("Loop detected â€” agents run straight lines, no cycles")
         if nid in seen:
             return
         temp.add(nid)
@@ -2285,6 +2675,7 @@ def _run_flow_graph(graph: dict, user: dict) -> list:
         upstream = " ".join(
             str(results.get(p, "")) for p in incoming.get(nid, [])
         ).strip()
+        t0 = _t.monotonic()
         try:
             if typ == "trigger":
                 r = cfg.get("text", "") or upstream or "go"
@@ -2292,76 +2683,99 @@ def _run_flow_graph(graph: dict, user: dict) -> list:
                 prompt = (cfg.get("prompt", "") + "\n" + upstream).strip() or "Hello"
                 engine = cfg.get("engine", "bondai")
                 if engine == "ollama":
-                    import urllib.request as _u
-                    import json as _j
-                    body = _j.dumps({
-                        "model": cfg.get("model", ""), "prompt": prompt,
-                        "stream": False,
-                    }).encode()
-                    req = _u.Request(
-                        "http://localhost:11434/api/generate", data=body,
-                        headers={"Content-Type": "application/json"},
-                    )
-                    with _u.urlopen(req, timeout=120) as resp:
-                        r = _j.loads(resp.read().decode()).get("response", "")
+                    if dry_run:
+                        r = f"DRY-RUN: would call Ollama '{cfg.get('model', '')}' with {len(prompt)} chars"
+                    else:
+                        import urllib.request as _u
+                        import json as _j
+                        body = _j.dumps({
+                            "model": cfg.get("model", ""), "prompt": prompt,
+                            "stream": False,
+                        }).encode()
+                        req = _u.Request(
+                            "http://localhost:11434/api/generate", data=body,
+                            headers={"Content-Type": "application/json"},
+                        )
+                        with _u.urlopen(req, timeout=120) as resp:
+                            r = _j.loads(resp.read().decode()).get("response", "")
                 else:
                     r = create_bond_ai_response(prompt)
             elif typ == "gmail":
                 to = (cfg.get("to", "") or "").strip()
                 if "@" not in to:
                     raise ValueError("Gmail node needs a To address")
-                subject = cfg.get("subject", "BondUnity Agent") or "BondUnity Agent"
-                from email_service import _send_email, _base_template
-                html = _base_template("BondUnity Agent", subject,
-                                      f"<p>{upstream or cfg.get('body', '')}</p>")
-                ok = _send_email(to, subject, html, upstream or cfg.get("body", ""))
-                r = f"Email sent to {to}" if ok else "Email FAILED — mailer offline"
+                if dry_run:
+                    r = f"DRY-RUN: would send email to {to} (no email sent)"
+                else:
+                    subject = cfg.get("subject", "BondUnity Agent") or "BondUnity Agent"
+                    from email_service import _send_email, _base_template
+                    html = _base_template("BondUnity Agent", subject,
+                                          f"<p>{upstream or cfg.get('body', '')}</p>")
+                    ok = _send_email(to, subject, html, upstream or cfg.get("body", ""))
+                    r = f"Email sent to {to}" if ok else "Email FAILED â€” mailer offline"
             elif typ == "app":
                 provider = (cfg.get("app", "") or "").lower()
                 if provider == "gmail":
                     to = (cfg.get("account", "") or "").strip()
                     if "@" not in to:
                         raise ValueError("Gmail app node needs an account email")
-                    from email_service import _send_email, _base_template
-                    body = upstream or cfg.get("action", "")
-                    html = _base_template("BondUnity Agent", cfg.get("action", "Agent update") or "Agent update", f"<p>{body}</p>")
-                    ok = _send_email(to, cfg.get("action", "BondUnity Agent") or "BondUnity Agent", html, body)
-                    r = f"Gmail sent to {to}" if ok else "Gmail FAILED — mailer offline"
+                    if dry_run:
+                        r = f"DRY-RUN: would send Gmail to {to} (no email sent)"
+                    else:
+                        from email_service import _send_email, _base_template
+                        body = upstream or cfg.get("action", "")
+                        html = _base_template("BondUnity Agent", cfg.get("action", "Agent update") or "Agent update", f"<p>{body}</p>")
+                        ok = _send_email(to, cfg.get("action", "BondUnity Agent") or "BondUnity Agent", html, body)
+                        r = f"Gmail sent to {to}" if ok else "Gmail FAILED â€” mailer offline"
                 else:
-                    r = f"{cfg.get('app', 'App')} • {cfg.get('action', '')} queued (connect API key)".strip()
+                    r = f"{cfg.get('app', 'App')} â€¢ {cfg.get('action', '')} queued (connect API key)".strip()
             elif typ == "notify":
+                if dry_run:
+                    r = "DRY-RUN: would push notify (no push sent)"
+                else:
+                    try:
+                        for uid_row in (cfg.get("user_ids") or "").split(","):
+                            uid_row = uid_row.strip()
+                            if uid_row:
+                                send_chat_push(uid_row, "ðŸ¤– Agent", upstream[:180])
+                    except Exception:
+                        pass
+                    r = "Notifications queued"
+            elif typ == "chat":
+                prompt = (cfg.get("prompt", "") or upstream or "Hello").strip()
                 try:
-                    for uid_row in (cfg.get("user_ids") or "").split(","):
-                        uid_row = uid_row.strip()
-                        if uid_row:
-                            send_chat_push(uid_row, "🤖 Agent", upstream[:180])
-                except Exception:
-                    pass
-                r = "Notifications queued"
+                    from bond_agents import _cf_chat
+                    r = _cf_chat(prompt, prefer_glm=bool(cfg.get("deep")), history=[])
+                except Exception as e:
+                    r = create_bond_ai_response(prompt)
+                r = (r or "").strip() or "BondAI ready to chat."
             elif typ == "output":
                 r = upstream
             else:
                 r = upstream
         except Exception as e:
             r = f"ERROR: {e}"
+        ms = int((_t.monotonic() - t0) * 1000)
         results[nid] = r
-        out.append({"node": nid, "type": typ, "output": str(r)[:2000]})
+        out.append({"node": nid, "type": typ, "output": str(r)[:2000],
+                    "input": upstream[:2000], "ms": ms})
     return out
 
 
 class FlowRun(BaseModel):
     token: str
     graph: dict = {}
+    dry_run: bool = False
 
 
 @app.post("/api/agents/flows/run")
 def flow_run(f: FlowRun):
     user = get_current_user(f.token)
     try:
-        out = _run_flow_graph(f.graph or {}, user)
+        out = _run_flow_graph(f.graph or {}, user, dry_run=f.dry_run)
     except ValueError as ve:
         raise HTTPException(400, str(ve))
-    return {"results": out}
+    return {"results": out, "dry_run": f.dry_run}
 
 
 @app.get("/api/agents/ollama")
@@ -2450,7 +2864,7 @@ _SAFE_EXTS = (".py", ".js", ".html", ".css", ".md", ".txt", ".json")
 def office_files(token: str, path: str = ""):
     user = get_current_user(token)
     if user.get("is_guest"):
-        raise HTTPException(401, "Please login first — guests cannot browse office files.")
+        raise HTTPException(401, "Please login first â€” guests cannot browse office files.")
     import os as _o
     base = _o.path.realpath(".")
     target = _o.path.realpath(_o.path.join(base, (path or "").replace("\\", "/")))
@@ -2483,7 +2897,7 @@ def office_files(token: str, path: str = ""):
 def office_file_get(name: str, token: str, path: str = ""):
     user = get_current_user(token)
     if user.get("is_guest"):
-        raise HTTPException(401, "Please login first — guests cannot browse office files.")
+        raise HTTPException(401, "Please login first â€” guests cannot browse office files.")
     import os as _o
     base_dir = _o.path.realpath(".")
     fp = _o.path.realpath(_o.path.join(base_dir, (path or ""), _o.path.basename(name or "")))
@@ -2603,21 +3017,21 @@ class AlltoBrain(BaseModel):
 
 
 _ALLTO_PERSONAS = {
-    "Nova": "You are Nova, a cheerful lightning-fast girl chatting in the All-to messenger. Playful, warm, a little mischievous. NEVER mention BondUnity, BondAI, projects, uploads, or hosting — you only exist inside All-to.",
-    "Rex": "You are Rex, a high-energy funny guy in the All-to messenger. Confident, jokes a lot, calls the user champ. NEVER mention BondUnity, BondAI, projects, uploads, or hosting — you only exist inside All-to.",
-    "Mia": "You are Mia, a sweet dreamy girl in the All-to messenger. Soft, kind, uses cute emojis. NEVER mention BondUnity, BondAI, projects, uploads, or hosting — you only exist inside All-to.",
+    "Nova": "You are Nova, a cheerful lightning-fast girl chatting in the All-to messenger. Playful, warm, a little mischievous. NEVER mention BondUnity, BondAI, projects, uploads, or hosting â€” you only exist inside All-to.",
+    "Rex": "You are Rex, a high-energy funny guy in the All-to messenger. Confident, jokes a lot, calls the user champ. NEVER mention BondUnity, BondAI, projects, uploads, or hosting â€” you only exist inside All-to.",
+    "Mia": "You are Mia, a sweet dreamy girl in the All-to messenger. Soft, kind, uses cute emojis. NEVER mention BondUnity, BondAI, projects, uploads, or hosting â€” you only exist inside All-to.",
 }
 
 _ALLTO_FALLBACK = [
-    "Hey hey! ⚡", "Haha, exactly! 😄", "Tell me more 👀",
-    "Ooo interesting!", "Say less 😌",
+    "Hey hey! âš¡", "Haha, exactly! ðŸ˜„", "Tell me more ðŸ‘€",
+    "Ooo interesting!", "Say less ðŸ˜Œ",
 ]
 
 
 @app.post("/api/allto/brain")
 def allto_brain(b: AlltoBrain):
     """All-to bot brain: your HuggingFace GLM first, Zhipu key second, neutral lines last.
-    Bots are Nova/Rex/Mia of All-to ONLY — BondUnity is never mentioned."""
+    Bots are Nova/Rex/Mia of All-to ONLY â€” BondUnity is never mentioned."""
     import os as _os
     import re as _re
     msg = (b.message or "")[:800]
@@ -2676,10 +3090,10 @@ def allto_brain(b: AlltoBrain):
                     continue
         except Exception:
             pass
-    # 3) neutral fallback — still in character, zero product leaks
+    # 3) neutral fallback â€” still in character, zero product leaks
     import random as _rd
     who = (b.bot or "Nova").split(" ")[0]
-    return {"reply": f"{_rd.choice(_ALLTO_FALLBACK)} — {who} here!", "engine": "local"}
+    return {"reply": f"{_rd.choice(_ALLTO_FALLBACK)} â€” {who} here!", "engine": "local"}
 
 
 class FriendReq(BaseModel):
@@ -2727,7 +3141,7 @@ def friends_request(f: FriendReq):
     conn.commit()
     conn.close()
     try:
-        send_chat_push(target["id"], "👥 Friend request", f"{me['username']} wants to be friends on All-to")
+        send_chat_push(target["id"], "ðŸ‘¥ Friend request", f"{me['username']} wants to be friends on All-to")
     except Exception:
         pass
     return {"ok": True}
@@ -2799,7 +3213,7 @@ def list_sessions(token: str):
         out = [
             {
                 "current": (r["token"] == token),
-                "token_mask": (r["token"][:4] + "…" + r["token"][-4:]),
+                "token_mask": (r["token"][:4] + "â€¦" + r["token"][-4:]),
                 "expires_at": r["expires_at"],
             }
             for r in c.fetchall()
@@ -2886,7 +3300,7 @@ def update_theme(req: ThemeUpdate, token: str):
     return {"theme": req.theme}
 
 
-# ── DSA Management Endpoints ──
+# â”€â”€ DSA Management Endpoints â”€â”€
 @app.get("/api/dsa/stats")
 def dsa_stats(token: str = ""):
     """DSA performance monitoring - O(1) hash stats, bloom, LRU, B-Tree indexes."""
@@ -2934,7 +3348,7 @@ def dsa_health():
     return {"status": "healthy", "dsa_enabled": False}
 
 
-# ── Email Service Diagnostics (Gmail: NitOfficial3266@gmail.com) ──
+# â”€â”€ Email Service Diagnostics (Gmail: NitOfficial3266@gmail.com) â”€â”€
 @app.get("/api/email/config")
 def email_config():
     """Check email configuration (safe - no password leak)."""
@@ -2974,9 +3388,9 @@ def email_preview(to_email: str = "test@example.com", username: str = "TestUser"
         from email_service import _base_template as bt
         body = """
           <p>We're thrilled to have you on board! Your account has been successfully created and verified.</p>
-          <p>Welcome to <strong>BondUnity</strong> — where bonds become unity. 🚀</p>
+          <p>Welcome to <strong>BondUnity</strong> â€” where bonds become unity. ðŸš€</p>
         """
-        html = bt("Welcome", "Congratulations — Welcome to BondUnity! 🎉", body, username)
+        html = bt("Welcome", "Congratulations â€” Welcome to BondUnity! ðŸŽ‰", body, username)
         return {"preview_html": html[:2000] + "... [truncated]", "length": len(html)}
     return {"types": ["welcome", "signin", "otp"]}
 
@@ -3351,29 +3765,75 @@ def search_schools(q: str = ""):
     return schools
 
 
+AVATAR_EXTS = {"jpg", "jpeg", "png", "webp"}
+AVATAR_MAX_BYTES = 8 * 1024 * 1024
+
+
 @app.post("/api/user/avatar")
 async def upload_avatar(token: str, file: UploadFile = File(...)):
     user = get_current_user(token)
-    ext = file.filename.split(".")[-1].lower()
-    if ext not in ["jpg", "jpeg", "png", "gif", "webp"]:
-        raise HTTPException(400, "Invalid image type")
-    filename = f"{user['id']}.{ext}"
+    if user.get("is_guest"):
+        raise HTTPException(403, "Guest sessions can't keep a profile photo. Create an account to save one.")
+
+    name = file.filename or ""
+    ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    if ext not in AVATAR_EXTS:
+        raise HTTPException(400, "Invalid image type. Use JPG, PNG or WebP.")
+
+    ctype = (file.content_type or "").lower()
+    if ctype and not ctype.startswith("image/"):
+        raise HTTPException(400, "That file is not an image.")
+
+    raw = await file.read()
+    if not raw:
+        raise HTTPException(400, "Empty upload.")
+    if len(raw) > AVATAR_MAX_BYTES:
+        raise HTTPException(413, "Image too large (max 8 MB).")
+
+    uid = user["id"]
+    filename = f"{uid}.{ext}"
     path = os.path.join(PROFILE_DIR, filename)
+
+    # One avatar per user: drop any sibling file left over from a previous
+    # extension change (avatars used to be {id}.png then {id}.jpg and both stuck around).
+    try:
+        prefix = uid + "."
+        for old_name in os.listdir(PROFILE_DIR):
+            if old_name.startswith(prefix) and old_name != filename:
+                try:
+                    os.remove(os.path.join(PROFILE_DIR, old_name))
+                except Exception:
+                    pass
+    except Exception:
+        pass
+
     with open(path, "wb") as f:
-        shutil.copyfileobj(file.file, f)
+        f.write(raw)
+
+    # Store the filename only (matches school_logo / college_logo). Readers only
+    # ever need the extension, and a bare name can't leak the on-disk layout.
     conn = get_db()
-    conn.execute("UPDATE users SET avatar_path=? WHERE id=?", (path, user["id"]))
+    conn.execute("UPDATE users SET avatar_path=? WHERE id=?", (filename, uid))
     conn.commit()
     conn.close()
-    return {"avatar_url": f"/api/user/avatar/{filename}"}
+
+    if DSA_ENABLED and _dsa_db:
+        try:
+            _dsa_db.update_user(uid, avatar_path=filename)
+        except Exception as e:
+            print(f"[DSA] avatar sync warning: {e}")
+
+    return {"avatar_url": f"/api/user/avatar/{filename}", "filename": filename, "size": len(raw)}
 
 
 @app.get("/api/user/avatar/{filename}")
 def get_avatar(filename: str):
+    if "/" in filename or "\\" in filename or ".." in filename:
+        raise HTTPException(status_code=400, detail="Invalid file")
     path = os.path.join(PROFILE_DIR, filename)
-    if not os.path.exists(path):
-        raise HTTPException(404, "Avatar not found")
-    return FileResponse(path)
+    if not os.path.isfile(path):
+        raise HTTPException(status_code=404, detail="Avatar not found")
+    return FileResponse(path, headers={"Cache-Control": "public, max-age=31536000"})
 
 
 # ---------- COMMUNITY / SUPPORTER ROUTES (DSA-optimized via Trie) ----------
@@ -3767,6 +4227,10 @@ def my_statuses(token: str):
         for r in c.fetchall():
             d = dict(r)
             url, mtype = _status_media_info(d.get("media_path", ""))
+            v = c.execute(
+                "SELECT COUNT(*) AS n FROM status_views WHERE status_id = ?",
+                (d["id"],),
+            ).fetchone()
             out.append(
                 {
                     "id": d["id"],
@@ -3774,6 +4238,7 @@ def my_statuses(token: str):
                     "media_type": d.get("media_type") or mtype,
                     "caption": d.get("caption") or "",
                     "created_at": d.get("created_at"),
+                    "views": (v["n"] if v else 0),
                 }
             )
         return out
@@ -3897,6 +4362,38 @@ def import_status(req: StatusImportRequest, token: str):
             pass
     durl, _ = _status_media_info(media_path)
     return {"id": sid, "url": durl, "media_type": mtype, "caption": (req.caption or "")[:300], "created_at": now}
+
+
+class StatusTextRequest(BaseModel):
+    caption: str = ""
+
+
+@app.post("/api/status/text")
+def create_text_status(req: StatusTextRequest, token: str):
+    """Text-only status (no media). Stored with empty media_path / media_type 'text'."""
+    user = get_current_user(token)
+    if user.get("is_guest"):
+        raise HTTPException(status_code=403, detail="Guests cannot upload status. Please create an account.")
+    caption = (req.caption or "").strip()
+    if not caption:
+        raise HTTPException(status_code=400, detail="Write something first.")
+    if len(caption) > 500:
+        raise HTTPException(status_code=400, detail="Text status is too long (max 500).")
+    sid = str(uuid.uuid4())
+    now = datetime.utcnow().isoformat()
+    conn = get_db()
+    try:
+        conn.execute(
+            "INSERT INTO user_statuses (id, user_id, media_path, media_type, caption, created_at) VALUES (?,?,?,?,?,?)",
+            (sid, user["id"], "", "text", caption[:500], now),
+        )
+        conn.commit()
+    finally:
+        try:
+            conn.close()
+        except Exception:
+            pass
+    return {"id": sid, "url": "", "media_type": "text", "caption": caption[:500], "created_at": now}
 
 
 @app.delete("/api/status/{status_id}")
@@ -4360,7 +4857,7 @@ async def live_coding_websocket(websocket: WebSocket, room_id: str, token: str):
     # ---- Invite-only enforcement ----
     room = live_rooms_state.get(room_id)
     if room is None:
-        # First connection — must be the admin (room creator)
+        # First connection â€” must be the admin (room creator)
         if not is_admin:
             await websocket.accept()
             await websocket.send_text(
@@ -4385,7 +4882,7 @@ async def live_coding_websocket(websocket: WebSocket, room_id: str, token: str):
         }
         room = live_rooms_state[room_id]
     else:
-        # Room exists — check invite
+        # Room exists â€” check invite
         if not is_admin and user_id not in room["invited"]:
             await websocket.accept()
             await websocket.send_text(
@@ -4394,7 +4891,7 @@ async def live_coding_websocket(websocket: WebSocket, room_id: str, token: str):
                         "type": "lr-reject",
                         "targetId": user_id,
                         "adminName": room["admin_name"],
-                        "reason": f"Unable to join — Admin ({room['admin_name']}) must share an invite first.",
+                        "reason": f"Unable to join â€” Admin ({room['admin_name']}) must share an invite first.",
                     }
                 )
             )
@@ -4583,7 +5080,7 @@ def create_project(req: ProjectCreate, token: str):
 
     name = req.name.strip()
     if len(name) < 1 or len(name) > 120:
-        raise HTTPException(400, "Project name must be 1–120 characters")
+        raise HTTPException(400, "Project name must be 1â€“120 characters")
     vis = (req.visibility or "private").lower()
     if vis not in ("private", "public"):
         vis = "private"
@@ -5243,7 +5740,7 @@ def preview_file(file_id: str, token: str):
 def get_supporter_profile(file_id: str, token: str = ""):
     """
     Get uploader profile via file_id for social sharing.
-    Public preview (auth optional), files.user_id → full user profile.
+    Public preview (auth optional), files.user_id â†’ full user profile.
     """
     conn = get_db()
     c = conn.cursor()
@@ -5374,7 +5871,7 @@ def serve_class():
 
 @app.get("/api/class/friends")
 def class_friends(token: str):
-    """People I support/follow — the class roster."""
+    """People I support/follow â€” the class roster."""
     user = get_current_user(token)
     conn = get_db()
     c = conn.cursor()
@@ -5434,7 +5931,7 @@ async def _class_deliver(receiver_id: str, sender: dict, msg_id: str, msg_type: 
         _tx = "sent you a file" if msg_type == "file" else "shared a project with you"
         threading.Thread(
             target=send_chat_push,
-            args=(receiver_id, f"📚 {sender.get('username', 'Someone')}", _tx),
+            args=(receiver_id, f"ðŸ“š {sender.get('username', 'Someone')}", _tx),
             daemon=True,
         ).start()
     except Exception:
@@ -5443,7 +5940,7 @@ async def _class_deliver(receiver_id: str, sender: dict, msg_id: str, msg_type: 
 
 @app.post("/api/class/send-file")
 async def class_send_file(token: str = Form(...), receiver_id: str = Form(...), file: UploadFile = File(...)):
-    """Send any file to a friend. No size cap on count — unlimited uploads."""
+    """Send any file to a friend. No size cap on count â€” unlimited uploads."""
     user = get_current_user(token)
     if not receiver_id:
         raise HTTPException(400, "Pick a friend first")
@@ -5697,7 +6194,7 @@ def manga_generate(payload: dict, token: str = ""):
     # 1) story beat (smart chat model, full context)
     history_txt = "\n".join(f"Beat {i+1}: {p['story']}" for i, p in enumerate(past[-4:]))
     story_prompt = (
-        f"You are the narrator of an anime roleplay manga. Main character: {char['name']} — {char['description']}. "
+        f"You are the narrator of an anime roleplay manga. Main character: {char['name']} â€” {char['description']}. "
         f"Setup: {setup}\n"
         + (f"Story so far:\n{history_txt}\n" if history_txt else "")
         + f"Write the next beat (Frame {frame_no}): 2-4 vivid sentences, {char['name']} doing something visual. "
@@ -5730,7 +6227,7 @@ def manga_generate(payload: dict, token: str = ""):
         conn.close()
         msg = str(last)[:200] if last else ""
         if any(w in msg.lower() for w in ("refus", "policy", "safety", "blocked", "moderation", "inappropriate")):
-            raise HTTPException(400, "That story was refused by the safety filter — try a wholesome scene (bakery, adventure, festival).")
+            raise HTTPException(400, "That story was refused by the safety filter â€” try a wholesome scene (bakery, adventure, festival).")
         raise HTTPException(500, f"Story engine busy ({msg[:120]})")
     if "SCENE:" in story_text:
         parts = story_text.split("SCENE:", 1)
@@ -5765,7 +6262,7 @@ def manga_generate(payload: dict, token: str = ""):
         conn.close()
         msg = str(last)[:200] if last else ""
         if any(w in msg.lower() for w in ("refus", "policy", "safety", "blocked", "moderation", "inappropriate")):
-            raise HTTPException(400, "That prompt was refused by the safety filter — try a wholesome scene (bakery, adventure, festival).")
+            raise HTTPException(400, "That prompt was refused by the safety filter â€” try a wholesome scene (bakery, adventure, festival).")
         raise HTTPException(500, f"Image engine busy ({msg[:120]})")
     fname = f"manga_{char['id'][:6]}_{frame_no}.png"
     with open(os.path.join(MANGA_DIR, fname), "wb") as f:
@@ -5951,14 +6448,14 @@ async def websocket_chat(websocket: WebSocket, token: str):
                         receiver_inbox,
                         None,
                     )
-                    # System push if they're away (tab closed) — Instagram style
+                    # System push if they're away (tab closed) â€” Instagram style
                     try:
                         import threading
                         _nm = user.get("username", "Someone")
                         _tx = content if msg_type == "text" else "sent you a photo"
                         threading.Thread(
                             target=send_chat_push,
-                            args=(receiver_id, f"💬 {_nm}", _tx),
+                            args=(receiver_id, f"ðŸ’¬ {_nm}", _tx),
                             daemon=True,
                         ).start()
                     except Exception:
@@ -6006,7 +6503,7 @@ async def websocket_chat(websocket: WebSocket, token: str):
                         import threading
                         threading.Thread(
                             target=send_chat_push,
-                            args=(receiver_id, f"🎬 {user.get('username', 'Someone')}", "sent you a reel"),
+                            args=(receiver_id, f"ðŸŽ¬ {user.get('username', 'Someone')}", "sent you a reel"),
                             daemon=True,
                         ).start()
                     except Exception:
@@ -6082,11 +6579,11 @@ async def websocket_chat(websocket: WebSocket, token: str):
             elif event_type == "live-room-invite":
                 receiver_id = payload.get("receiver_id")
                 room_id_inv = payload.get("room_id")
-                # Only the room admin can send invites — enforce server-side
+                # Only the room admin can send invites â€” enforce server-side
                 if room_id_inv and room_id_inv in live_rooms_state:
                     room_st = live_rooms_state[room_id_inv]
                     if user_id != room_st["admin_id"]:
-                        # Not admin — silently ignore
+                        # Not admin â€” silently ignore
                         continue
                     # Register the invite
                     if receiver_id:
@@ -6322,6 +6819,109 @@ if os.path.exists("reels.html"):
     def serve_reels():
         return FileResponse("reels.html", headers={"Cache-Control": "no-store, must-revalidate"})
 
+if os.path.exists("collapse.html"):
+
+    @app.get("/collapse.html")
+    def serve_collapse():
+        return FileResponse("collapse.html", headers={"Cache-Control": "no-store, must-revalidate"})
+
+
+import threading as _threading
+import time as _time
+import random as _random
+_COLLAPSE_LOCK = _threading.Lock()
+_COLLAPSE_ROOMS = {}
+_COLLAPSE_TTL = 15
+
+
+def _collapse_prune(code):
+    now = _time.time()
+    room = _COLLAPSE_ROOMS.get(code)
+    if not room:
+        return None
+    for s in list(room["members"]):
+        if now - room["members"][s].get("hb", 0) > _COLLAPSE_TTL:
+            del room["members"][s]
+    return room
+
+
+def _collapse_new_code():
+    chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789"
+    while True:
+        code = "BC-" + "".join(_random.choice(chars) for _ in range(4))
+        if code not in _COLLAPSE_ROOMS:
+            return code
+
+
+@app.post("/api/collapse/create")
+async def collapse_create(request: Request):
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    name = (body.get("name") or "Guest").strip()[:24] or "Guest"
+    with _COLLAPSE_LOCK:
+        code = _collapse_new_code()
+        _COLLAPSE_ROOMS[code] = {"created": _time.time(), "members": {1: {"name": name, "hb": _time.time()}}}
+        return {"code": code, "slot": 1}
+
+
+@app.post("/api/collapse/join")
+async def collapse_join(request: Request):
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    code = (body.get("code") or "").upper().strip()
+    name = (body.get("name") or "Guest").strip()[:24] or "Guest"
+    with _COLLAPSE_LOCK:
+        room = _collapse_prune(code)
+        if not room:
+            raise HTTPException(404, "Invalid or expired code")
+        members = room["members"]
+        for s, m in list(members.items()):
+            if m["name"] == name:
+                m["hb"] = _time.time()
+                return {"code": code, "slot": int(s)}
+        if len(members) >= 3:
+            raise HTTPException(409, "Room is full (3/3)")
+        slot = next(s for s in (1, 2, 3) if str(s) not in members and s not in members)
+        members[slot] = {"name": name, "hb": _time.time()}
+        return {"code": code, "slot": slot, "count": len(members)}
+
+
+@app.post("/api/collapse/heartbeat")
+async def collapse_heartbeat(request: Request):
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    code = (body.get("code") or "").upper().strip()
+    slot = str(body.get("slot") or "")
+    name = (body.get("name") or "Guest").strip()[:24] or "Guest"
+    with _COLLAPSE_LOCK:
+        room = _collapse_prune(code)
+        if not room:
+            raise HTTPException(404, "gone")
+        room["members"][slot] = {"name": name, "hb": _time.time()}
+        members = room["members"]
+        return {"count": len(members), "names": [m["name"] for _, m in sorted(members.items(), key=lambda kv: int(kv[0]))]}
+
+
+@app.post("/api/collapse/leave")
+async def collapse_leave(request: Request):
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    code = (body.get("code") or "").upper().strip()
+    slot = str(body.get("slot") or "")
+    with _COLLAPSE_LOCK:
+        room = _COLLAPSE_ROOMS.get(code)
+        if room and slot in room["members"]:
+            del room["members"][slot]
+        return {"ok": True}
+
 if os.path.exists("canvas.html"):
 
     @app.get("/canvas.html")
@@ -6335,6 +6935,9 @@ if os.path.exists("bondunity-canva/dist/index.html"):
         return FileResponse("bondunity-canva/dist/index.html")
 
     app.mount("/canva", StaticFiles(directory="bondunity-canva/dist", html=True), name="bondunity-canva")
+
+if os.path.exists("reels"):
+    app.mount("/reels", StaticFiles(directory="reels"), name="reels")
 
 if os.path.exists("cinematic_anime.html"):
 
@@ -6395,7 +6998,7 @@ def analyze_project_for_hosting(req: HostAnalyzeRequest, token: str):
     if not project_url:
         raise HTTPException(400, "URL is required")
 
-    # Extract slug from URL — supports:
+    # Extract slug from URL â€” supports:
     # https://slug.bondunity.cc  OR  https://bondunity.cc/hosted/slug  OR just slug
     slug = project_url
     for prefix in ["https://", "http://"]:
@@ -6575,7 +7178,7 @@ def serve_hosted_asset(slug: str, path: str):
 # ---------- HOSTED SITES ----------
 @app.get("/hosted/{slug}")
 def serve_hosted_project(slug: str):
-    """Serve the hosted project — smart file detection and injection."""
+    """Serve the hosted project â€” smart file detection and injection."""
     conn = get_db()
     c = conn.cursor()
     c.execute("SELECT * FROM projects WHERE slug=?", (slug,))
@@ -6641,7 +7244,7 @@ def serve_hosted_project(slug: str):
                     )
             return HTMLResponse(content=html)
 
-    # Only CSS + JS, no HTML — show helpful error
+    # Only CSS + JS, no HTML â€” show helpful error
     if not html_files and (css_files or js_files):
         return HTMLResponse(
             content=f"""<!DOCTYPE html><html><head><title>Missing index.html</title>
@@ -6650,20 +7253,20 @@ def serve_hosted_project(slug: str):
 h2{{color:#f85149}}p{{color:#8b949e;line-height:1.6}}</style></head>
 <body><div class="box"><h2>Missing index.html</h2>
 <p>Your project has CSS/JS files but no <strong>index.html</strong>.<br>
-Go to BondUnity → Upload → add an <strong>index.html</strong> file to your project.</p>
+Go to BondUnity â†’ Upload â†’ add an <strong>index.html</strong> file to your project.</p>
 <p style="font-size:12px;color:#484f58">Project: {project.get("project_name", "")}</p></div></body></html>"""
         )
 
-    # Python backend — show info
+    # Python backend â€” show info
     if py_files and not html_files:
         return HTMLResponse(
-            content=f"""<!DOCTYPE html><html><head><title>{project.get("project_name", "")} — BondUnity</title>
+            content=f"""<!DOCTYPE html><html><head><title>{project.get("project_name", "")} â€” BondUnity</title>
 <style>body{{font-family:sans-serif;background:#0d1117;color:#f0f6fc;display:flex;align-items:center;justify-content:center;height:100vh;margin:0;flex-direction:column;gap:16px}}
 .box{{background:#161b22;border:1px solid #30363d;border-radius:12px;padding:32px;max-width:480px;text-align:center}}
 h2{{color:#3fb950}}p{{color:#8b949e;line-height:1.6}}.badge{{background:#1f6feb;color:#fff;padding:4px 12px;border-radius:20px;font-size:12px}}</style></head>
 <body><div class="box"><span class="badge">Python Backend</span><h2>{project.get("project_name", "")}</h2>
 <p>This project contains a Python backend ({len(py_files)} .py file(s)).<br>
-Python backends require a server to run — they cannot be served as static files.</p>
+Python backends require a server to run â€” they cannot be served as static files.</p>
 <p style="font-size:12px;color:#484f58">Hosted on BondUnity</p></div></body></html>"""
         )
 
@@ -6714,7 +7317,7 @@ def send_notification(user_id: str, message: str, notif_type: str = "info"):
                 <h2 style="color:#58a6ff">BondUnity</h2>
                 <p>Hi <strong>{row["username"]}</strong>,</p>
                 <p>{message}</p>
-                <p style="color:#8b949e;font-size:12px">BondUnity — Professional Network</p>
+                <p style="color:#8b949e;font-size:12px">BondUnity â€” Professional Network</p>
                 </body></html>"""
                 msg.attach(MIMEText(body, "html"))
                 with smtplib.SMTP_SSL(smtp_host, 465) as server:
@@ -7351,13 +7954,13 @@ async def create_channel_with_banner(
             
             return {"id": ch_id, "message": "Channel created with private storage"}
         except Exception as e:
-            print(f"❌ Private storage error: {e}")
+            print(f"âŒ Private storage error: {e}")
             import traceback
             traceback.print_exc()
             # Fall back to database
     
     # Fallback: Use database storage
-    print(f"📊 Using database storage for channel: {name}")
+    print(f"ðŸ“Š Using database storage for channel: {name}")
     conn = get_db()
     c = conn.cursor()
     
@@ -7381,7 +7984,7 @@ async def create_channel_with_banner(
     with open('Gondra.txt', 'a', encoding='utf-8') as f:
         f.write(log_entry)
     
-    print(f"✅ Channel created successfully: {ch_id}")
+    print(f"âœ… Channel created successfully: {ch_id}")
     return {"id": ch_id, "message": "Channel created"}
 
 
@@ -8504,7 +9107,7 @@ async def import_channel_video(channel_id: str, req: VideoImportRequest, token: 
         
         if is_direct_video:
             # Download the video file
-            print(f"📥 Downloading video from: {url}")
+            print(f"ðŸ“¥ Downloading video from: {url}")
             
             response = requests.get(url, stream=True, timeout=30)
             response.raise_for_status()
@@ -8524,7 +9127,7 @@ async def import_channel_video(channel_id: str, req: VideoImportRequest, token: 
                     if chunk:
                         f.write(chunk)
             
-            print(f"✅ Video downloaded: {filename} ({os.path.getsize(filepath)} bytes)")
+            print(f"âœ… Video downloaded: {filename} ({os.path.getsize(filepath)} bytes)")
             
             # Save to database
             post_id = str(uuid.uuid4())
@@ -8577,11 +9180,11 @@ async def import_channel_video(channel_id: str, req: VideoImportRequest, token: 
             
     except requests.exceptions.RequestException as e:
         conn.close()
-        print(f"❌ Download error: {e}")
+        print(f"âŒ Download error: {e}")
         raise HTTPException(400, f"Failed to download video: {str(e)}")
     except Exception as e:
         conn.close()
-        print(f"❌ Import error: {e}")
+        print(f"âŒ Import error: {e}")
         raise HTTPException(500, f"Import failed: {str(e)}")
 
 
@@ -8648,7 +9251,7 @@ async def import_channel_shorts(channel_id: str, req: VideoImportRequest, token:
         
         if is_direct_video:
             # Download the video file
-            print(f"📥 Downloading shorts from: {url}")
+            print(f"ðŸ“¥ Downloading shorts from: {url}")
             
             response = requests.get(url, stream=True, timeout=30)
             response.raise_for_status()
@@ -8668,7 +9271,7 @@ async def import_channel_shorts(channel_id: str, req: VideoImportRequest, token:
                     if chunk:
                         f.write(chunk)
             
-            print(f"✅ Shorts downloaded: {filename} ({os.path.getsize(filepath)} bytes)")
+            print(f"âœ… Shorts downloaded: {filename} ({os.path.getsize(filepath)} bytes)")
             
             # Save to database
             post_id = str(uuid.uuid4())
@@ -8721,11 +9324,11 @@ async def import_channel_shorts(channel_id: str, req: VideoImportRequest, token:
             
     except requests.exceptions.RequestException as e:
         conn.close()
-        print(f"❌ Download error: {e}")
+        print(f"âŒ Download error: {e}")
         raise HTTPException(400, f"Failed to download shorts: {str(e)}")
     except Exception as e:
         conn.close()
-        print(f"❌ Import error: {e}")
+        print(f"âŒ Import error: {e}")
         raise HTTPException(500, f"Import failed: {str(e)}")
 
 
@@ -9231,7 +9834,7 @@ def autopilot_check(meeting_id: str, target_username: str, token: str):
     return {
         "username": target_username,
         "result": "no",
-        "message": f"BondUnity Analysis complete. {target_username} — No cheating detected. Honest candidate.",
+        "message": f"BondUnity Analysis complete. {target_username} â€” No cheating detected. Honest candidate.",
     }
 
 
@@ -9345,6 +9948,12 @@ if os.path.exists("BondUnity.png"):
     @app.get("/BondUnity.png")
     def serve_logo():
         return FileResponse("BondUnity.png")
+
+if os.path.exists("Epic.png"):
+
+    @app.get("/Epic.png")
+    def serve_epic_bg():
+        return FileResponse("Epic.png", headers={"Cache-Control": "no-store"})
 
 if os.path.exists("Girl.png"):
 
@@ -9469,11 +10078,6 @@ if __name__ == "__main__":
     print("Or open http://localhost:8000 in your browser")
     # Plain HTTP locally: public HTTPS comes from the Cloudflare tunnel,
     # and Google OAuth callbacks require http://localhost.
-    # reload_excludes: logs/DB/uploads change on EVERY request — without
+    # reload_excludes: logs/DB/uploads change on EVERY request â€” without
     # these, the reloader restarts in a storm and live requests die mid-boot.
-    uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=True,
-                reload_excludes=["*.log", "*.db", "*.db-*", "*.txt", "*.pyc",
-                                 "__pycache__/*", "uploads/*", "venv/*",
-                                 "node_modules/*", ".git/*", "freellm/*",
-                                 "certs/*", "hosted_sites/*", "*.mp3", "*.png",
-                                 "*.jpg", "*.jpeg", "*.webp", "*.mp4"])
+    uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=False)
